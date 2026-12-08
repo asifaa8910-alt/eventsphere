@@ -22,7 +22,7 @@ export default function AdminView({ currentUser }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 p-0.5 prism-mark">
+        <div className="animate-spin rounded-full h-9 w-9 p-0.5 prism-mark">
           <div className="h-full w-full rounded-full bg-monday-cloud"></div>
         </div>
       </div>
@@ -39,27 +39,28 @@ export default function AdminView({ currentUser }) {
 
   return (
     <div className="space-y-8 animate-fade-up">
-      <div className="bg-monday-violet rounded-3xl p-6 sm:p-8 text-white shadow-monday">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="banner-brand">
+        <div className="banner-mesh absolute inset-0 opacity-25 pointer-events-none" aria-hidden="true"></div>
+        <div className="relative flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <div className="flex items-center space-x-2 text-white/80 text-xs font-bold uppercase tracking-[0.2em] mb-1">
-              <ShieldAlert className="w-4 h-4" />
+            <div className="flex items-center space-x-2 text-white/80 text-xs font-bold uppercase tracking-[0.2em] mb-1.5">
+              <ShieldAlert className="w-4 h-4" aria-hidden="true" />
               <span>University Authorities & Governance Console</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-light tracking-tight">
+            <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight">
               Lovely Professional University — Workforce Administration
             </h1>
-            <p className="text-white/85 text-xs sm:text-sm mt-1 max-w-2xl">
+            <p className="text-white/85 text-sm sm:text-base mt-1.5 max-w-2xl">
               Cross-department oversight, automated duty verification audits, council meetings, and institutional volunteer management.
             </p>
           </div>
-          <span className="pill-status bg-white/20 text-white px-3 py-1.5">
+          <span className="pill-status bg-white/20 text-white px-4 py-1.5 shrink-0">
             Single-Tenant Mode: LPU Campus
           </span>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b border-monday-mist pb-3" role="tablist" aria-label="Administration sections">
+      <div className="flex flex-wrap gap-2.5 border-b border-monday-mist pb-4" role="tablist" aria-label="Administration sections">
         {[
           { id: 'overview', label: 'University Overview & Audits', icon: Building },
           { id: 'meetings', label: 'Council Meetings & Interviews', icon: Video }
@@ -70,10 +71,10 @@ export default function AdminView({ currentUser }) {
             role="tab"
             aria-selected={activeTab === id}
             onClick={() => setActiveTab(id)}
-            className={`flex items-center space-x-1.5 px-5 py-2 rounded-full text-xs font-medium transition ${
+            className={`flex items-center space-x-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-all ${
               activeTab === id
-                ? 'bg-monday-violet text-white'
-                : 'bg-monday-snow text-monday-slate border border-monday-pebble hover:bg-monday-periwinkle/50'
+                ? 'bg-monday-violet text-white shadow-sm'
+                : 'bg-monday-snow text-monday-slate border border-monday-pebble hover:bg-monday-periwinkle/50 hover:text-monday-ink'
             }`}
           >
             <Icon className="w-4 h-4" aria-hidden="true" />
@@ -86,16 +87,18 @@ export default function AdminView({ currentUser }) {
         <InterviewsMeetingsPanel currentUser={currentUser} />
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {kpis.map(({ label, value, note, icon: Icon, bg, noteIcon: NoteIcon }) => (
-              <div key={label} className={`${bg} rounded-3xl border border-monday-mist p-5 shadow-monday`}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {kpis.map(({ label, value, note, icon: Icon, bg, noteIcon: NoteIcon }, idx) => (
+              <div key={label} className={`${bg} group rounded-3xl border border-monday-mist p-6 shadow-monday card-interactive animate-fade-up stagger-${idx + 1}`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-monday-slate uppercase tracking-wider">{label}</span>
-                  <div className="p-2 bg-monday-snow rounded-xl text-monday-violet"><Icon className="w-4 h-4" /></div>
+                  <span className="text-xs font-bold text-monday-slate uppercase tracking-wider">{label}</span>
+                  <div className="p-2.5 bg-monday-snow rounded-2xl text-monday-violet transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                  </div>
                 </div>
-                <div className="mt-3 text-2xl font-bold text-monday-ink">{value}</div>
-                <div className="text-[11px] text-monday-ink/75 font-medium flex items-center mt-1">
-                  {NoteIcon && <NoteIcon className="w-3 h-3 mr-1" />}
+                <div className="mt-3 font-display text-3xl font-semibold text-monday-ink">{value}</div>
+                <div className="text-xs text-monday-ink/75 font-medium flex items-center mt-1.5">
+                  {NoteIcon && <NoteIcon className="w-3.5 h-3.5 mr-1" aria-hidden="true" />}
                   {note}
                 </div>
               </div>
@@ -103,14 +106,14 @@ export default function AdminView({ currentUser }) {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 card-monday space-y-4">
-              <div className="flex justify-between items-center pb-3 border-b border-monday-pebble">
+            <div className="lg:col-span-2 card-monday space-y-5">
+              <div className="flex flex-wrap justify-between items-center gap-2 pb-4 border-b border-monday-pebble">
                 <div>
-                  <h2 className="text-base font-bold text-monday-ink flex items-center space-x-2">
-                    <Building className="w-4 h-4 text-monday-violet" />
+                  <h2 className="text-lg font-semibold text-monday-ink flex items-center space-x-2">
+                    <Building className="w-5 h-5 text-monday-violet" aria-hidden="true" />
                     <span>Departmental & Club Workforces</span>
                   </h2>
-                  <p className="text-xs text-monday-slate">Autonomous units operating under LPU University Administration</p>
+                  <p className="text-sm text-monday-slate">Autonomous units operating under LPU University Administration</p>
                 </div>
                 <span className="pill-status bg-monday-wash text-monday-violet font-bold">
                   {overview?.departments?.length || 0} Departments Active
@@ -118,30 +121,30 @@ export default function AdminView({ currentUser }) {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-monday-cloud text-monday-slate font-bold border-b border-monday-mist">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-monday-cloud text-monday-slate font-semibold border-b border-monday-mist text-xs uppercase tracking-wider">
                     <tr>
-                      <th className="py-2.5 px-3">Department Name</th>
-                      <th className="py-2.5 px-3">Code</th>
-                      <th className="py-2.5 px-3">Total Events</th>
-                      <th className="py-2.5 px-3">Duty Hours Contributed</th>
-                      <th className="py-2.5 px-3">Governance Status</th>
+                      <th scope="col" className="py-3 px-3.5">Department Name</th>
+                      <th scope="col" className="py-3 px-3.5">Code</th>
+                      <th scope="col" className="py-3 px-3.5">Total Events</th>
+                      <th scope="col" className="py-3 px-3.5">Duty Hours</th>
+                      <th scope="col" className="py-3 px-3.5">Governance</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-monday-pebble">
                     {overview?.departments?.map(d => (
-                      <tr key={d.id} className="hover:bg-monday-cloud/60 transition">
-                        <td className="py-3 px-3 font-medium text-monday-ink">{d.name}</td>
-                        <td className="py-3 px-3">
+                      <tr key={d.id} className="hover:bg-monday-cloud/70 transition-colors">
+                        <td className="py-3.5 px-3.5 font-medium text-monday-ink">{d.name}</td>
+                        <td className="py-3.5 px-3.5">
                           <span className="pill-status font-mono bg-monday-cloud text-monday-ink border border-monday-pebble font-bold">
                             {d.code}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-monday-slate">{d.total_events} events</td>
-                        <td className="py-3 px-3 font-bold text-monday-forest">{d.verified_hours} hrs</td>
-                        <td className="py-3 px-3">
+                        <td className="py-3.5 px-3.5 text-monday-slate">{d.total_events} events</td>
+                        <td className="py-3.5 px-3.5 font-bold text-monday-forest">{d.verified_hours} hrs</td>
+                        <td className="py-3.5 px-3.5">
                           <span className="pill-status bg-monday-mint text-monday-ink">
-                            <CheckCircle2 className="w-3 h-3 mr-1" /> Active & Compliant
+                            <CheckCircle2 className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> Active & Compliant
                           </span>
                         </td>
                       </tr>
@@ -151,31 +154,31 @@ export default function AdminView({ currentUser }) {
               </div>
             </div>
 
-            <div className="card-monday space-y-4">
-              <div className="pb-3 border-b border-monday-pebble">
-                <h2 className="text-base font-bold text-monday-ink flex items-center space-x-2">
-                  <FileText className="w-4 h-4 text-monday-violet" />
+            <div className="card-monday space-y-5">
+              <div className="pb-4 border-b border-monday-pebble">
+                <h2 className="text-lg font-semibold text-monday-ink flex items-center space-x-2">
+                  <FileText className="w-5 h-5 text-monday-violet" aria-hidden="true" />
                   <span>Audit Trail</span>
                 </h2>
-                <p className="text-xs text-monday-slate">Security & Operational Log</p>
+                <p className="text-sm text-monday-slate">Security & Operational Log</p>
               </div>
 
-              <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+              <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
                 {auditLogs.length === 0 ? (
-                  <p className="text-xs text-monday-iron text-center py-6">No audit records</p>
+                  <p className="text-sm text-monday-iron text-center py-8">No audit records</p>
                 ) : (
                   auditLogs.slice(0, 8).map(log => (
-                    <div key={log.id} className="p-3 rounded-xl border border-monday-pebble bg-monday-cloud/60 text-xs space-y-1">
+                    <div key={log.id} className="p-3.5 rounded-2xl border border-monday-pebble bg-monday-cloud/60 text-xs space-y-1 transition-colors hover:bg-monday-periwinkle/40">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold font-mono text-[11px] text-monday-violet">{log.action}</span>
-                        <span className="text-[10px] text-monday-iron">
+                        <span className="font-bold font-mono text-xs text-monday-violet">{log.action}</span>
+                        <span className="text-[11px] text-monday-iron">
                           {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
-                      <div className="text-[11px] text-monday-slate truncate">
-                        Actor: <span className="font-medium text-monday-ink">{log.user_name || 'System Coordinator'}</span>
+                      <div className="text-xs text-monday-slate truncate">
+                        Actor: <span className="font-semibold text-monday-ink">{log.user_name || 'System Coordinator'}</span>
                       </div>
-                      <div className="text-[10px] text-monday-iron">Entity: {log.entity_type} ({log.entity_id})</div>
+                      <div className="text-[11px] text-monday-iron">Entity: {log.entity_type} ({log.entity_id})</div>
                     </div>
                   ))
                 )}

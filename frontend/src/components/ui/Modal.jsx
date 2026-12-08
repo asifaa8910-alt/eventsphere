@@ -26,7 +26,7 @@ export default function Modal({
       }}
       className={`fixed inset-0 ${backdropClass} flex items-center justify-center p-4 z-50`}
     >
-      <div className={cardClass}>{children}</div>
+      <div className={`${cardClass} animate-fade-up`}>{children}</div>
     </div>
   );
 }

@@ -15,7 +15,7 @@ export default function StatusBanner({ feedback, onDismiss }) {
     <div
       role={feedback.type === 'error' ? 'alert' : 'status'}
       aria-live="polite"
-      className={`${tone} border rounded-[6px] px-4 py-2.5 text-xs flex items-center justify-between gap-3`}
+      className={`${tone} border rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-3 animate-fade-up`}
     >
       <span className="font-medium">{feedback.message}</span>
       {onDismiss && (

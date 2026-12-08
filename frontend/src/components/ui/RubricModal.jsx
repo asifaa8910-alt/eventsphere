@@ -32,10 +32,10 @@ export default function RubricModal({ candidateName, showNotesField = true, onCl
 
   return (
     <Modal onClose={onClose} titleId="rubric-modal-title">
-      <h3 id="rubric-modal-title" className="text-base font-bold text-monday-ink">Record Interview Rubric Evaluation</h3>
-      <p className="text-xs text-monday-slate">Candidate: {candidateName}</p>
+      <h3 id="rubric-modal-title" className="text-xl font-bold text-monday-ink">Record Interview Rubric Evaluation</h3>
+      <p className="text-sm text-monday-slate">Candidate: {candidateName}</p>
 
-      <div className="space-y-3 text-xs">
+      <div className="space-y-3.5 text-sm">
         {scoreField('Communication (1-5)', 'communication_score')}
         {scoreField('Commitment & Reliability (1-5)', 'commitment_score')}
         {scoreField('Technical / Role Skill Fit (1-5)', 'skill_score')}

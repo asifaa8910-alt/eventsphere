@@ -180,28 +180,29 @@ export default function InterviewsMeetingsPanel({ currentUser, eventId = '' }) {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 animate-fade-up">
       <StatusBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div className="bg-monday-violet rounded-3xl p-6 text-white shadow-monday flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <div className="flex items-center space-x-2 text-white/80 text-xs font-bold uppercase tracking-[0.2em] mb-1">
+      <div className="banner-brand flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="banner-mesh absolute inset-0 opacity-25 pointer-events-none" aria-hidden="true"></div>
+        <div className="relative">
+          <div className="flex items-center space-x-2 text-white/80 text-xs font-bold uppercase tracking-[0.2em] mb-1.5">
             <Video className="w-4 h-4" aria-hidden="true" />
             <span>Campus Coordination & Screening Hub</span>
           </div>
-          <h2 className="text-lg sm:text-2xl font-light tracking-tight">Interviews & Operational Meetings</h2>
-          <p className="text-xs text-white/85 mt-0.5">
+          <h2 className="text-xl sm:text-3xl font-semibold tracking-tight">Interviews & Operational Meetings</h2>
+          <p className="text-sm text-white/85 mt-1">
             {isStaff
               ? 'Schedule event briefings, dean reviews, authority councils, and volunteer screening interviews.'
               : 'View your upcoming interview slots, RSVP to event briefings, or request a sync meeting.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowMeetingModal(true)}
-            className="inline-flex items-center space-x-1.5 px-5 py-2 rounded-full bg-white text-monday-violet hover:bg-monday-periwinkle text-xs font-bold transition"
+            className="inline-flex items-center space-x-1.5 px-5 py-2.5 rounded-full bg-white text-monday-violet hover:bg-monday-periwinkle text-sm font-bold transition-all hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>{isStaff ? 'Schedule Meeting' : 'Request Meeting'}</span>
@@ -211,7 +212,7 @@ export default function InterviewsMeetingsPanel({ currentUser, eventId = '' }) {
             <button
               type="button"
               onClick={() => setShowInterviewModal(true)}
-              className="inline-flex items-center space-x-1.5 px-5 py-2 rounded-full border border-white/60 hover:bg-white/10 text-white text-xs font-medium transition"
+              className="inline-flex items-center space-x-1.5 px-5 py-2.5 rounded-full border border-white/60 hover:bg-white/10 text-white text-sm font-semibold transition-all hover:-translate-y-0.5 active:scale-[0.98]"
             >
               <UserCheck className="w-4 h-4" aria-hidden="true" />
               <span>Schedule Interview</span>
@@ -220,7 +221,7 @@ export default function InterviewsMeetingsPanel({ currentUser, eventId = '' }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-monday-mist pb-3" role="tablist" aria-label="Hub sections">
+      <div className="flex flex-wrap items-center gap-2.5 border-b border-monday-mist pb-4" role="tablist" aria-label="Hub sections">
         {[
           { id: 'meetings', label: 'Meetings & Briefings', count: meetings.length, icon: Users },
           { id: 'interviews', label: 'Candidate Interviews', count: interviews.length, icon: UserCheck }
@@ -231,15 +232,15 @@ export default function InterviewsMeetingsPanel({ currentUser, eventId = '' }) {
             role="tab"
             aria-selected={section === id}
             onClick={() => setSection(id)}
-            className={`px-4 py-2 rounded-full text-xs font-medium flex items-center space-x-2 transition ${
+            className={`px-5 py-2.5 rounded-full text-sm font-semibold flex items-center space-x-2 transition-all ${
               section === id
-                ? 'bg-monday-violet text-white'
-                : 'bg-monday-snow text-monday-slate border border-monday-pebble hover:bg-monday-periwinkle/50'
+                ? 'bg-monday-violet text-white shadow-sm'
+                : 'bg-monday-snow text-monday-slate border border-monday-pebble hover:bg-monday-periwinkle/50 hover:text-monday-ink'
             }`}
           >
             <Icon className="w-4 h-4" aria-hidden="true" />
             <span>{label}</span>
-            <span className={`px-2 py-0.5 rounded-[6px] text-[10px] ${section === id ? 'bg-white/20 text-white' : 'bg-monday-cloud text-monday-ink'}`}>
+            <span className={`px-2 py-0.5 rounded-[6px] text-xs ${section === id ? 'bg-white/20 text-white' : 'bg-monday-cloud text-monday-ink'}`}>
               {count}
             </span>
           </button>
@@ -268,7 +269,7 @@ export default function InterviewsMeetingsPanel({ currentUser, eventId = '' }) {
                 const myRsvp = (m.rsvps || []).find(r => r.user_id === currentUser?.id);
                 const acceptedCount = (m.rsvps || []).filter(r => r.status === 'ACCEPTED').length;
                 return (
-                  <div key={m.id} className="card-monday hover:shadow-monday-hover transition flex flex-col justify-between space-y-4">
+                  <div key={m.id} className="card-monday card-interactive flex flex-col justify-between space-y-4">
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap gap-1.5">
@@ -392,7 +393,7 @@ export default function InterviewsMeetingsPanel({ currentUser, eventId = '' }) {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {interviews.map(intv => (
-                <div key={intv.id} className="card-monday space-y-3">
+                <div key={intv.id} className="card-monday card-interactive space-y-3">
                   <div className="flex justify-between items-start">
                     <div>
                       <span className="pill-status bg-monday-lavender text-monday-ink uppercase tracking-wider">

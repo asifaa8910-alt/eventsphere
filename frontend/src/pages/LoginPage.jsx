@@ -165,10 +165,10 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
             </div>
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-light tracking-tight text-monday-ink">
-              EventSphere <span className="hero-gradient-text font-medium">Portal Login</span>
+            <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-monday-ink">
+              EventSphere <span className="hero-gradient-text font-semibold">Portal Login</span>
             </h1>
-            <p className="text-xs text-monday-slate">Lovely Professional University • Identity & Role Gateway</p>
+            <p className="text-sm text-monday-slate">Lovely Professional University • Identity & Role Gateway</p>
           </div>
         </div>
 
@@ -185,12 +185,12 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
         <div className="flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-monday-violet">Step 1 of 2</span>
-            <h2 className="text-lg sm:text-xl font-medium text-monday-ink">Who are you signing in as?</h2>
+            <h2 className="text-xl sm:text-2xl font-semibold text-monday-ink">Who are you signing in as?</h2>
           </div>
-          <span className="text-xs text-monday-slate hidden sm:inline">Select your LPU campus role to continue</span>
+          <span className="text-sm text-monday-slate hidden sm:inline">Select your LPU campus role to continue</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" role="radiogroup" aria-label="Select campus role">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" role="radiogroup" aria-label="Select campus role">
           {PORTAL_ROLES.map((role) => {
             const Icon = role.icon;
             const isSelected = selectedPersona === role.id;
@@ -201,27 +201,27 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
                 role="radio"
                 aria-checked={isSelected}
                 onClick={() => handleSelectPersona(role.id)}
-                className={`text-left p-5 rounded-3xl border transition-all duration-200 ${
+                className={`group text-left p-6 rounded-3xl border transition-all duration-300 ${
                   isSelected
-                    ? `${role.pastel} shadow-monday`
-                    : 'bg-monday-cloud/60 border-monday-mist hover:bg-monday-snow hover:shadow-monday'
+                    ? `${role.pastel} shadow-monday -translate-y-0.5`
+                    : 'bg-monday-cloud/60 border-monday-mist hover:bg-monday-snow card-interactive'
                 }`}
               >
-                <div className="flex items-start justify-between mb-3">
-                  <div className={`p-2.5 rounded-xl ${isSelected ? 'bg-monday-violet text-white' : 'bg-monday-snow text-monday-ink border border-monday-pebble'}`} aria-hidden="true">
+                <div className="flex items-start justify-between mb-4">
+                  <div className={`p-3 rounded-2xl transition-transform duration-300 group-hover:scale-110 ${isSelected ? 'bg-monday-violet text-white' : 'bg-monday-snow text-monday-ink border border-monday-pebble'}`} aria-hidden="true">
                     <Icon className="w-5 h-5" />
                   </div>
                   {isSelected && (
                     <span className="pill-status bg-monday-snow text-monday-violet font-bold">
-                      <CheckCircle2 className="w-3 h-3 mr-1" aria-hidden="true" />
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
                       Selected
                     </span>
                   )}
                 </div>
 
-                <div className="font-bold text-base text-monday-ink">{role.title}</div>
-                <div className="text-[11px] font-medium text-monday-violet mb-1.5">{role.subtitle}</div>
-                <p className="text-[11px] text-monday-slate leading-relaxed line-clamp-3">{role.description}</p>
+                <div className="font-display font-semibold text-lg text-monday-ink">{role.title}</div>
+                <div className="text-xs font-semibold text-monday-violet mb-2">{role.subtitle}</div>
+                <p className="text-xs sm:text-[13px] text-monday-slate leading-relaxed line-clamp-3">{role.description}</p>
               </button>
             );
           })}
@@ -230,11 +230,12 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
 
       {/* Step 2: 50/50 Brand Panel + Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 bg-monday-violet rounded-3xl p-6 text-white flex flex-col justify-between space-y-5">
-          <div className="space-y-3">
+        <div className="lg:col-span-5 banner-brand flex flex-col justify-between space-y-6">
+          <div className="banner-mesh absolute inset-0 opacity-30 pointer-events-none" aria-hidden="true"></div>
+          <div className="relative space-y-3">
             <span className="pill-status bg-white/20 text-white uppercase tracking-wider">{activeRoleObj.badge}</span>
-            <h3 className="text-xl font-medium text-white">{activeRoleObj.title} Access Portal</h3>
-            <p className="text-xs text-white/85 leading-relaxed">{activeRoleObj.description}</p>
+            <h3 className="text-2xl font-semibold text-white">{activeRoleObj.title} Access Portal</h3>
+            <p className="text-sm text-white/85 leading-relaxed">{activeRoleObj.description}</p>
 
             <div className="bg-white/15 rounded-2xl p-4 space-y-1 text-xs">
               <div className="text-[10px] font-bold uppercase tracking-wider text-white/75">
@@ -267,11 +268,11 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
           </div>
         </div>
 
-        <div className="lg:col-span-7 bg-monday-cloud/60 rounded-3xl border border-monday-mist p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-monday-pebble pb-3">
+        <div className="lg:col-span-7 bg-monday-cloud/60 rounded-3xl border border-monday-mist p-6 sm:p-8 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-monday-pebble pb-4">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-monday-violet">Step 2 of 2</span>
-              <h3 className="text-lg font-medium text-monday-ink">
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-monday-violet">Step 2 of 2</span>
+              <h3 className="text-xl font-semibold text-monday-ink">
                 {authMode === 'LOGIN' ? `Sign In as ${activeRoleObj.title}` : 'Create New Student Account'}
               </h3>
             </div>
@@ -305,7 +306,7 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
           )}
 
           {authMode === 'LOGIN' ? (
-            <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
+            <form onSubmit={handleLoginSubmit} className="space-y-4 text-sm">
               <div>
                 <label htmlFor="login-email" className="block font-medium text-monday-ink mb-1.5">University Email Address</label>
                 <div className="relative">
