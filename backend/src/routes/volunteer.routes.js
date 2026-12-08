@@ -1,26 +1,25 @@
 import express from 'express';
 import db from '../db/db.js';
 import { verifyToken, requireRole } from '../middleware/auth.js';
-import { v4 as uuidv4 } from 'uuid';
+import { makeId, indexBy, sendError } from '../utils/helpers.js';
 
 const router = express.Router();
 
 // Volunteer's confirmed shifts and schedule
 router.get('/schedule', verifyToken, requireRole('VOLUNTEER'), (req, res) => {
   const profile = db.findOne('volunteer_profiles', vp => vp.user_id === req.user.id);
-  if (!profile) return res.status(404).json({ success: false, error: { message: 'Profile not found' } });
+  if (!profile) return sendError(res, 404, 'Profile not found');
 
   const assignments = db.find('assignments', a => a.volunteer_profile_id === profile.id);
-  const shifts = db.find('shifts');
-  const roles = db.find('event_roles');
-  const events = db.find('events');
-  const attendanceLogs = db.find('attendance_logs');
+  const shiftMap = indexBy(db.find('shifts'));
+  const roleMap = indexBy(db.find('event_roles'));
+  const eventMap = indexBy(db.find('events'));
+  const attMap = indexBy(db.find('attendance_logs'), 'assignment_id');
 
   const schedule = assignments.map(a => {
-    const shift = shifts.find(s => s.id === a.shift_id);
-    const role = shift ? roles.find(r => r.id === shift.event_role_id) : null;
-    const event = role ? events.find(e => e.id === role.event_id) : null;
-    const att = attendanceLogs.find(al => al.assignment_id === a.id);
+    const shift = shiftMap.get(a.shift_id);
+    const role = shift ? roleMap.get(shift.event_role_id) : null;
+    const event = role ? eventMap.get(role.event_id) : null;
 
     return {
       assignment_id: a.id,
@@ -41,7 +40,7 @@ router.get('/schedule', verifyToken, requireRole('VOLUNTEER'), (req, res) => {
         venue: event.venue_name,
         banner_url: event.banner_url
       } : null,
-      attendance: att || null
+      attendance: attMap.get(a.id) || null
     };
   });
 
@@ -51,19 +50,18 @@ router.get('/schedule', verifyToken, requireRole('VOLUNTEER'), (req, res) => {
 // Volunteer Passport (Full history, badges, and verified DL records)
 router.get('/passport', verifyToken, requireRole('VOLUNTEER'), (req, res) => {
   const profile = db.findOne('volunteer_profiles', vp => vp.user_id === req.user.id);
-  if (!profile) return res.status(404).json({ success: false, error: { message: 'Profile not found' } });
+  if (!profile) return sendError(res, 404, 'Profile not found');
 
   const duties = db.find('duty_records', d => d.volunteer_profile_id === profile.id);
-  const events = db.find('events');
-  const assignments = db.find('assignments');
-  const shifts = db.find('shifts');
-  const volBadges = db.find('volunteer_badges', vb => vb.volunteer_profile_id === profile.id);
-  const badges = db.find('badges');
+  const eventMap = indexBy(db.find('events'));
+  const asgMap = indexBy(db.find('assignments'));
+  const shiftMap = indexBy(db.find('shifts'));
+  const badgeMap = indexBy(db.find('badges'));
 
   const verifiedRecords = duties.map(d => {
-    const event = events.find(e => e.id === d.event_id);
-    const asg = assignments.find(a => a.id === d.assignment_id);
-    const shift = asg ? shifts.find(s => s.id === asg.shift_id) : null;
+    const event = eventMap.get(d.event_id);
+    const asg = asgMap.get(d.assignment_id);
+    const shift = asg ? shiftMap.get(asg.shift_id) : null;
     return {
       id: d.id,
       event_title: event ? event.title : 'University Event',
@@ -76,9 +74,9 @@ router.get('/passport', verifyToken, requireRole('VOLUNTEER'), (req, res) => {
     };
   });
 
-  const earnedBadges = volBadges.map(vb => {
-    return badges.find(b => b.id === vb.badge_id);
-  }).filter(Boolean);
+  const earnedBadges = db.find('volunteer_badges', vb => vb.volunteer_profile_id === profile.id)
+    .map(vb => badgeMap.get(vb.badge_id))
+    .filter(Boolean);
 
   res.json({
     success: true,
@@ -100,23 +98,22 @@ router.get('/passport', verifyToken, requireRole('VOLUNTEER'), (req, res) => {
 
 // Update Availability Grid
 router.post('/availability', verifyToken, requireRole('VOLUNTEER'), (req, res) => {
-  const { slots } = req.body; // array of { day_of_week, start_time, end_time, status }
+  const { slots } = req.body;
   const profile = db.findOne('volunteer_profiles', vp => vp.user_id === req.user.id);
-  if (!profile) return res.status(404).json({ success: false, error: { message: 'Profile not found' } });
+  if (!profile) return sendError(res, 404, 'Profile not found');
 
-  // Clear existing and replace
-  db.data['volunteer_availability'] = db.find('volunteer_availability', va => va.volunteer_profile_id !== profile.id);
+  db.data.volunteer_availability = db.find('volunteer_availability', va => va.volunteer_profile_id !== profile.id);
 
   if (Array.isArray(slots)) {
     slots.forEach(slot => {
       db.insert('volunteer_availability', {
-        id: 'va-' + uuidv4().substring(0, 8),
+        id: makeId('va'),
         volunteer_profile_id: profile.id,
         day_of_week: slot.day_of_week || 1,
         start_time: slot.start_time || '08:00',
         end_time: slot.end_time || '18:00',
         status: slot.status || 'AVAILABLE'
-      });
+      }, false);
     });
   }
 
@@ -126,8 +123,7 @@ router.post('/availability', verifyToken, requireRole('VOLUNTEER'), (req, res) =
 
 // Get User In-App Notifications
 router.get('/notifications', verifyToken, (req, res) => {
-  const notifs = db.find('notifications', n => n.user_id === req.user.id).reverse();
-  res.json({ success: true, data: notifs });
+  res.json({ success: true, data: db.find('notifications', n => n.user_id === req.user.id).reverse() });
 });
 
 // Mark Notification as Read
@@ -137,4 +133,3 @@ router.patch('/notifications/:id/read', verifyToken, (req, res) => {
 });
 
 export default router;
-

@@ -27,9 +27,12 @@ app.use(cors({ origin: allowedOrigins, credentials: allowedOrigins !== '*' }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve frontend static build if present
+// Serve frontend static build with immutable caching for hashed assets
 const publicDir = path.join(__dirname, '../../frontend/dist');
-app.use(express.static(publicDir));
+app.use('/assets', express.static(path.join(publicDir, 'assets'), { maxAge: '1y', immutable: true }));
+app.use(express.static(publicDir, { setHeaders: (res, filePath) => {
+  if (filePath.endsWith('index.html')) res.setHeader('Cache-Control', 'no-cache');
+}}));
 
 // Health check endpoint
 app.get('/health', (req, res) => {

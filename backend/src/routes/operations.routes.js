@@ -2,51 +2,54 @@ import express from 'express';
 import db from '../db/db.js';
 import { verifyToken, requireRole, logAudit } from '../middleware/auth.js';
 import matchingService from '../services/matchingEngine.js';
-import { v4 as uuidv4 } from 'uuid';
+import { makeId, indexBy, notifyUser, sendError } from '../utils/helpers.js';
 
 const router = express.Router();
+const STAFF_ROLES = ['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR'];
+const ACTIVE_STATUSES = new Set(['ASSIGNED', 'CHECKED_IN', 'CHECKED_OUT']);
 
 // Get live event operational roster
 router.get('/events/:eventId/live-roster', verifyToken, (req, res) => {
   const eventId = req.params.eventId;
   const event = db.findOne('events', e => e.id === eventId);
-  if (!event) return res.status(404).json({ success: false, error: { message: 'Event not found' } });
+  if (!event) return sendError(res, 404, 'Event not found');
 
   const roles = db.find('event_roles', r => r.event_id === eventId);
-  const roleIds = roles.map(r => r.id);
-  const shifts = db.find('shifts', s => roleIds.includes(s.event_role_id));
-  const shiftIds = shifts.map(s => s.id);
+  const roleMap = indexBy(roles);
+  const shifts = db.find('shifts', s => roleMap.has(s.event_role_id));
+  const shiftIds = new Set(shifts.map(s => s.id));
 
-  const assignments = db.find('assignments', a => shiftIds.includes(a.shift_id));
-  const attendanceLogs = db.find('attendance_logs');
-  const profiles = db.find('volunteer_profiles');
-  const users = db.find('users');
+  const assignments = db.find('assignments', a => shiftIds.has(a.shift_id));
+  const attMap = indexBy(db.find('attendance_logs'), 'assignment_id');
+  const profileMap = indexBy(db.find('volunteer_profiles'));
+  const userMap = indexBy(db.find('users'));
 
   let totalStaffTarget = 0;
   let activeCheckIns = 0;
   let noShows = 0;
+  let assignedHeadcount = 0;
 
   const rosterShifts = shifts.map(s => {
-    totalStaffTarget += (s.capacity || 1);
-    const role = roles.find(r => r.id === s.event_role_id);
+    totalStaffTarget += s.capacity || 1;
+    const role = roleMap.get(s.event_role_id);
     const shiftAssignments = assignments.filter(a => a.shift_id === s.id).map(a => {
-      const p = profiles.find(prof => prof.id === a.volunteer_profile_id);
-      const u = p ? users.find(usr => usr.id === p.user_id) : null;
-      const att = attendanceLogs.find(al => al.assignment_id === a.id);
+      const p = profileMap.get(a.volunteer_profile_id);
+      const u = p ? userMap.get(p.user_id) : null;
 
       if (a.status === 'CHECKED_IN') activeCheckIns++;
       if (a.status === 'NO_SHOW') noShows++;
+      if (ACTIVE_STATUSES.has(a.status)) assignedHeadcount++;
 
       return {
         ...a,
         volunteer_name: u ? u.full_name : 'Unknown',
         reg_no: p ? p.reg_no : '',
         phone: u ? u.phone : '',
-        attendance: att || null
+        attendance: attMap.get(a.id) || null
       };
     });
 
-    const filledCount = shiftAssignments.filter(a => ['ASSIGNED', 'CHECKED_IN', 'CHECKED_OUT'].includes(a.status)).length;
+    const filledCount = shiftAssignments.filter(a => ACTIVE_STATUSES.has(a.status)).length;
 
     return {
       ...s,
@@ -67,7 +70,7 @@ router.get('/events/:eventId/live-roster', verifyToken, (req, res) => {
       venue: event.venue_name,
       metrics: {
         total_capacity_target: totalStaffTarget,
-        assigned_headcount: assignments.filter(a => ['ASSIGNED', 'CHECKED_IN', 'CHECKED_OUT'].includes(a.status)).length,
+        assigned_headcount: assignedHeadcount,
         checked_in_count: activeCheckIns,
         no_show_count: noShows,
         completion_ratio: totalStaffTarget > 0 ? Number((activeCheckIns / totalStaffTarget).toFixed(2)) : 0
@@ -80,25 +83,26 @@ router.get('/events/:eventId/live-roster', verifyToken, (req, res) => {
 // Volunteer Check-In
 router.post('/assignments/:id/check-in', verifyToken, (req, res) => {
   const { checkin_method } = req.body;
-  const asg = db.findOne('assignments', a => a.id === req.params.id);
-  if (!asg) return res.status(404).json({ success: false, error: { message: 'Assignment not found' } });
+  const updatedAsg = db.update('assignments', a => a.id === req.params.id, { status: 'CHECKED_IN' }, false);
+  if (!updatedAsg) return sendError(res, 404, 'Assignment not found');
 
-  const updatedAsg = db.update('assignments', a => a.id === req.params.id, { status: 'CHECKED_IN' });
-
+  const now = new Date().toISOString();
+  const method = checkin_method || 'COORDINATOR_TOGGLE';
   const existingLog = db.findOne('attendance_logs', al => al.assignment_id === req.params.id);
+
   if (existingLog) {
     db.update('attendance_logs', al => al.id === existingLog.id, {
-      check_in_time: new Date().toISOString(),
-      checkin_method: checkin_method || 'COORDINATOR_TOGGLE',
+      check_in_time: now,
+      checkin_method: method,
       verified_by: req.user.id
     });
   } else {
     db.insert('attendance_logs', {
-      id: 'att-' + uuidv4().substring(0, 8),
+      id: makeId('att'),
       assignment_id: req.params.id,
-      check_in_time: new Date().toISOString(),
+      check_in_time: now,
       check_out_time: null,
-      checkin_method: checkin_method || 'COORDINATOR_TOGGLE',
+      checkin_method: method,
       verified_by: req.user.id
     });
   }
@@ -109,10 +113,8 @@ router.post('/assignments/:id/check-in', verifyToken, (req, res) => {
 
 // Volunteer Check-Out
 router.post('/assignments/:id/check-out', verifyToken, (req, res) => {
-  const asg = db.findOne('assignments', a => a.id === req.params.id);
-  if (!asg) return res.status(404).json({ success: false, error: { message: 'Assignment not found' } });
-
-  const updatedAsg = db.update('assignments', a => a.id === req.params.id, { status: 'CHECKED_OUT' });
+  const updatedAsg = db.update('assignments', a => a.id === req.params.id, { status: 'CHECKED_OUT' }, false);
+  if (!updatedAsg) return sendError(res, 404, 'Assignment not found');
 
   db.update('attendance_logs', al => al.assignment_id === req.params.id, {
     check_out_time: new Date().toISOString()
@@ -123,16 +125,12 @@ router.post('/assignments/:id/check-out', verifyToken, (req, res) => {
 });
 
 // Mark Volunteer as No-Show & Trigger Replacement Pipeline
-router.post('/assignments/:id/no-show', verifyToken, requireRole(['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR']), (req, res) => {
-  const asg = db.findOne('assignments', a => a.id === req.params.id);
-  if (!asg) return res.status(404).json({ success: false, error: { message: 'Assignment not found' } });
+router.post('/assignments/:id/no-show', verifyToken, requireRole(STAFF_ROLES), (req, res) => {
+  const updatedAsg = db.update('assignments', a => a.id === req.params.id, { status: 'NO_SHOW' }, false);
+  if (!updatedAsg) return sendError(res, 404, 'Assignment not found');
 
-  // Update status to NO_SHOW
-  const updatedAsg = db.update('assignments', a => a.id === req.params.id, { status: 'NO_SHOW' });
-
-  // Record reallocation trigger
   const realloc = db.insert('reallocations', {
-    id: 'realloc-' + uuidv4().substring(0, 8),
+    id: makeId('realloc'),
     original_assignment_id: req.params.id,
     replacement_assignment_id: null,
     reason: 'NO_SHOW',
@@ -145,27 +143,25 @@ router.post('/assignments/:id/no-show', verifyToken, requireRole(['SUPER_ADMIN',
 });
 
 // Get ranked standby replacements for a vacant/no-show shift
-router.get('/shifts/:shiftId/reallocation-standbys', verifyToken, requireRole(['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR']), async (req, res) => {
+router.get('/shifts/:shiftId/reallocation-standbys', verifyToken, requireRole(STAFF_ROLES), async (req, res) => {
   try {
     const standbys = await matchingService.findReallocationStandbys(req.params.shiftId, 3);
     res.json({ success: true, data: standbys });
   } catch (err) {
-    res.status(500).json({ success: false, error: { message: err.message } });
+    sendError(res, 500, err.message);
   }
 });
 
 // Commit Reallocation (Replace No-Show with Standby)
-router.post('/shifts/:shiftId/reallocate', verifyToken, requireRole(['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR']), (req, res) => {
+router.post('/shifts/:shiftId/reallocate', verifyToken, requireRole(STAFF_ROLES), (req, res) => {
   const { original_assignment_id, replacement_volunteer_profile_id, reason } = req.body;
   const shiftId = req.params.shiftId;
-
   if (!replacement_volunteer_profile_id) {
-    return res.status(400).json({ success: false, error: { message: 'replacement_volunteer_profile_id required' } });
+    return sendError(res, 400, 'replacement_volunteer_profile_id required');
   }
 
-  // Create new replacement assignment
   const newAsg = db.insert('assignments', {
-    id: 'asg-' + uuidv4().substring(0, 8),
+    id: makeId('asg'),
     shift_id: shiftId,
     volunteer_profile_id: replacement_volunteer_profile_id,
     status: 'ASSIGNED',
@@ -173,34 +169,29 @@ router.post('/shifts/:shiftId/reallocate', verifyToken, requireRole(['SUPER_ADMI
     score_breakdown: { reallocation: true },
     explanation: `Fast-track replacement: ${reason || 'Immediate operational coverage for no-show/drop.'}`,
     assigned_by: req.user.id
-  });
+  }, false);
 
-  // Update reallocation log
   if (original_assignment_id) {
     db.update('reallocations', r => r.original_assignment_id === original_assignment_id, {
       replacement_assignment_id: newAsg.id,
       status: 'APPROVED'
-    });
+    }, false);
   }
 
-  // Notify replacement volunteer
   const profile = db.findOne('volunteer_profiles', vp => vp.id === replacement_volunteer_profile_id);
   const shift = db.findOne('shifts', s => s.id === shiftId);
   if (profile && shift) {
-    db.insert('notifications', {
-      id: 'notif-' + uuidv4().substring(0, 8),
-      user_id: profile.user_id,
+    notifyUser(profile.user_id, {
       title: 'Urgent Duty Allocation',
       message: `You have been selected as an operational standby for "${shift.title}". Report immediately to ${shift.reporting_location}.`,
       type: 'REALLOCATION',
-      link: '/volunteer/schedule',
-      is_read: false
-    });
+      link: '/volunteer/schedule'
+    }, false);
   }
+  db.saveDatabase();
 
   logAudit(req.user.id, 'COMMIT_REALLOCATION', 'shifts', shiftId, { original_assignment_id }, { new_assignment_id: newAsg.id });
   res.json({ success: true, data: newAsg });
 });
 
 export default router;
-

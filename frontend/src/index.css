@@ -2,26 +2,144 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+  --color-monday-violet: 97 97 255;
+  --color-monday-violet-hover: 79 79 232;
+  --color-ink: 42 45 58;
+  --color-slate: 83 87 104;
+  --color-iron: 128 133 150;
+  --color-fog: 202 203 205;
+  --color-mist: 214 218 232;
+  --color-pebble: 224 227 238;
+  --color-cloud: 245 246 250;
+  --color-snow: 255 255 255;
+  --color-mint: 188 254 144;
+  --color-sky: 171 240 255;
+  --color-lavender: 237 223 247;
+  --color-periwinkle: 231 236 255;
+  --color-aqua: 209 250 255;
+  --color-forest: 30 96 72;
+  --color-success-btn: 21 128 61;
+  --color-peony: 252 208 248;
+  --color-wash: 224 224 255;
+  --shadow-monday: 0 4px 32px 0 rgba(190, 196, 220, 0.32);
+  --shadow-monday-hover: 0 12px 40px 0 rgba(42, 45, 58, 0.12);
+  --gradient-apricot: linear-gradient(90deg, rgb(254, 129, 228), rgb(254, 129, 228) 31%, rgb(253, 169, 0) 88%);
+  --gradient-prism: conic-gradient(from 270deg, rgb(129, 129, 255) 15%, rgb(51, 219, 219) 40%, rgb(51, 213, 142) 55%, rgb(255, 214, 51) 65%, rgb(252, 82, 125) 85%, rgb(129, 129, 255) 100%);
+}
+
+.dark {
+  color-scheme: dark;
+  --color-monday-violet: 115 115 255;
+  --color-monday-violet-hover: 97 97 255;
+  --color-ink: 241 244 250;
+  --color-slate: 162 171 196;
+  --color-iron: 120 130 158;
+  --color-fog: 58 65 92;
+  --color-mist: 38 43 64;
+  --color-pebble: 46 52 76;
+  --color-cloud: 11 13 20;
+  --color-snow: 19 22 34;
+  --color-mint: 25 60 45;
+  --color-sky: 22 50 70;
+  --color-lavender: 44 34 66;
+  --color-periwinkle: 28 34 62;
+  --color-aqua: 20 50 62;
+  --color-forest: 110 231 183;
+  --color-success-btn: 22 163 74;
+  --color-peony: 62 30 54;
+  --color-wash: 36 40 78;
+  --shadow-monday: 0 4px 28px 0 rgba(0, 0, 0, 0.35);
+  --shadow-monday-hover: 0 12px 40px 0 rgba(0, 0, 0, 0.55);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: rgb(var(--color-cloud));
+  color: rgb(var(--color-ink));
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+h1, h2, h3, .font-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
 }
 
+:focus-visible {
+  outline: 2px solid rgb(var(--color-monday-violet));
+  outline-offset: 2px;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-monday-violet hover:bg-monday-violetHover text-white font-medium text-sm px-6 py-2.5 transition-all duration-200 active:scale-[0.98] disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-monday-pebble bg-monday-snow hover:bg-monday-periwinkle/50 text-monday-ink font-medium text-sm px-5 py-2.5 transition-all duration-200 active:scale-[0.98] disabled:opacity-60;
+  }
+  .card-monday {
+    @apply bg-monday-snow rounded-3xl border border-monday-mist shadow-monday p-6 sm:p-7 transition-all duration-300;
+  }
+  .card-interactive {
+    @apply hover:-translate-y-0.5 hover:shadow-monday-hover;
+  }
+  .input-monday {
+    @apply w-full rounded-[6px] border border-monday-pebble bg-monday-snow px-3.5 py-2.5 text-xs text-monday-ink placeholder:text-monday-iron transition-colors focus:outline-none focus:ring-2 focus:ring-monday-violet/30 focus:border-monday-violet;
+  }
+  .pill-status {
+    @apply inline-flex items-center whitespace-nowrap rounded-[6px] px-2.5 py-0.5 text-[11px] font-medium;
+  }
+}
+
+.hero-gradient-text {
+  background: var(--gradient-apricot);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.prism-mark {
+  background: var(--gradient-prism);
+}
+
+.prism-divider {
+  height: 3px;
+  background: var(--gradient-prism);
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgb(var(--color-cloud)); }
+::-webkit-scrollbar-thumb { background: rgb(var(--color-mist)); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--color-iron)); }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}

@@ -2,7 +2,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import db from '../db/db.js';
 import { generateToken, verifyToken } from '../middleware/auth.js';
-import { v4 as uuidv4 } from 'uuid';
+import { makeId, sanitizeUser, sendError } from '../utils/helpers.js';
 
 const router = express.Router();
 
@@ -10,38 +10,20 @@ const router = express.Router();
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
-    return res.status(400).json({ success: false, error: { message: 'Email and password required' } });
+    return sendError(res, 400, 'Email and password required');
   }
 
   const user = await db.getUserByEmail(email);
-  if (!user) {
-    return res.status(401).json({ success: false, error: { message: 'Invalid credentials' } });
+  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+    return sendError(res, 401, 'Invalid credentials');
   }
 
-  const isValid = bcrypt.compareSync(password, user.password_hash);
-  if (!isValid) {
-    return res.status(401).json({ success: false, error: { message: 'Invalid credentials' } });
-  }
-
-  let profile = null;
-  if (user.role === 'VOLUNTEER') {
-    profile = await db.getVolunteerProfile(user.id);
-  }
-
+  const profile = user.role === 'VOLUNTEER' ? await db.getVolunteerProfile(user.id) : null;
   const token = generateToken(user);
+
   res.json({
     success: true,
-    data: {
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        full_name: user.full_name,
-        role: user.role,
-        department_id: user.department_id,
-        profile
-      }
-    }
+    data: { token, user: sanitizeUser(user, profile) }
   });
 });
 
@@ -50,34 +32,33 @@ router.post('/register', async (req, res) => {
   const { email, password, full_name, phone, reg_no, department_id, year_of_study, bio } = req.body;
 
   if (!email || !password || !full_name) {
-    return res.status(400).json({ success: false, error: { message: 'Missing required user fields' } });
+    return sendError(res, 400, 'Missing required user fields');
   }
 
   const existing = await db.getUserByEmail(email);
   if (existing) {
-    return res.status(409).json({ success: false, error: { message: 'Email already registered' } });
+    return sendError(res, 409, 'Email already registered');
   }
 
-  const userId = 'usr-' + uuidv4().substring(0, 8);
-  const passwordHash = bcrypt.hashSync(password, 10);
+  const userId = makeId('usr');
+  const deptId = department_id || 'dept-scse';
 
   const newUser = await db.createUser({
     id: userId,
     email,
-    password_hash: passwordHash,
+    password_hash: bcrypt.hashSync(password, 10),
     full_name,
     phone: phone || '',
     role: 'VOLUNTEER',
-    department_id: department_id || 'dept-scse'
+    department_id: deptId
   });
 
-  const profileId = 'vp-' + uuidv4().substring(0, 8);
   const newProfile = await db.saveVolunteerProfile({
-    id: profileId,
+    id: makeId('vp'),
     user_id: userId,
     reg_no: reg_no || '121' + Math.floor(10000 + Math.random() * 90000),
-    department_id: department_id || 'dept-scse',
-    year_of_study: parseInt(year_of_study) || 2,
+    department_id: deptId,
+    year_of_study: parseInt(year_of_study, 10) || 2,
     cgpa: 8.5,
     bio: bio || 'LPU student volunteer',
     total_verified_hours: 0.0,
@@ -85,13 +66,9 @@ router.post('/register', async (req, res) => {
     total_events_completed: 0
   });
 
-  const token = generateToken(newUser);
   res.status(201).json({
     success: true,
-    data: {
-      token,
-      user: { ...newUser, profile: newProfile }
-    }
+    data: { token: generateToken(newUser), user: sanitizeUser(newUser, newProfile) }
   });
 });
 
@@ -99,34 +76,16 @@ router.post('/register', async (req, res) => {
 router.get('/me', verifyToken, async (req, res) => {
   const user = await db.getUserById(req.user.id);
   if (!user) {
-    return res.status(404).json({ success: false, error: { message: 'User not found' } });
+    return sendError(res, 404, 'User not found');
   }
 
-  let profile = null;
-  if (user.role === 'VOLUNTEER') {
-    profile = await db.getVolunteerProfile(user.id);
-  }
-
-  res.json({
-    success: true,
-    data: {
-      id: user.id,
-      email: user.email,
-      full_name: user.full_name,
-      role: user.role,
-      department_id: user.department_id,
-      profile
-    }
-  });
+  const profile = user.role === 'VOLUNTEER' ? await db.getVolunteerProfile(user.id) : null;
+  res.json({ success: true, data: sanitizeUser(user, profile) });
 });
 
 // Database Connection & Storage Status Inspection
 router.get('/database-status', (req, res) => {
-  const status = db.getDatabaseStatus();
-  res.json({
-    success: true,
-    data: status
-  });
+  res.json({ success: true, data: db.getDatabaseStatus() });
 });
 
 export default router;

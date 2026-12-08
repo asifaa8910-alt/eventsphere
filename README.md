@@ -145,3 +145,27 @@ TEST RESULTS: 13 PASSED | 0 FAILED
 - **Express Backend:** Deployable to Render or Railway with start command `npm start` and environment variables defined in `backend/.env.example`.
 - **Optimization Microservice:** Deployable to Render or Railway Python runtime with start command `uvicorn main:app --host 0.0.0.0 --port $PORT` from the `optimizer/` directory.
 
+---
+
+## 8. Design System, Accessibility & Performance Architecture
+
+### Visual Design System & Theme Support
+- **Design Language:** Full-width Light/Dark workspace (`#f5f6fa` / `#ffffff` in Light Mode; `#0b0d14` / `#131622` in Dark Mode) paired with `#6161ff` / `#7373ff` primary action violet and harmonized pastel sticky-note surface accents.
+- **Light & Dark Themes:** Powered by RGB-triplet CSS custom properties (`:root` and `.dark`) mapped into Tailwind tokens (`frontend/src/index.css` & `frontend/tailwind.config.js`), toggled from the persistent header control (`eventsphere_theme` in `localStorage`).
+- **Typography & Spacing:** **Outfit** (display & headings) and **Plus Jakarta Sans** (body & UI) on an 8px spacing base, full-width responsive gutters, `24px` card radii, `6px` inputs/status pills, and full-pill (`rounded-full`) CTA buttons.
+- **Folder Organization:** Documentation files reside in `docs/`, frontend views in `frontend/src/pages/`, shared UI primitives in `frontend/src/components/ui/`, layout chrome in `frontend/src/components/layout/`, and backend layers in `backend/src/{db,middleware,routes,services,utils}/`.
+
+### Accessibility (WCAG 2.2 AA Targets)
+- **Keyboard & Focus:** Global `:focus-visible` violet outline, skip-to-content link (`#main-content`), `Escape` + backdrop-click dismissal on all dialogs (`role="dialog"`, `aria-modal="true"`, `aria-labelledby`), and responsive mobile navigation drawer (`aria-expanded`, `aria-controls`).
+- **Forms & Feedback:** Explicit `htmlFor`/`id` label bindings on inputs, inline `StatusBanner` announcements (`role="alert"` / `role="status"`), and `@media (prefers-reduced-motion: reduce)` motion reduction support.
+
+### Performance & Code Simplification
+- **Frontend:** Route/role views (`LoginPage`, `AdminView`, `DeptAdminView`, `CoordinatorView`, `VolunteerView`) are code-split with `React.lazy()` + `Suspense`; `HomePage` stays eager for fast initial paint. Unused icon imports and TypeScript dev stubs were removed, and `useMemo` avoids repeated club directory filtering.
+- **Backend:** Express serves Vite-hashed `/assets/*` with `Cache-Control: public, max-age=31536000, immutable` and `index.html` with `no-cache`. Route handlers use `Map`-backed `indexBy` lookups and batched `database.json` writes instead of N+1 scans and per-item disk flushes.
+- **Local Port Note:** On macOS, if port `5000` is occupied (e.g. AirPlay Receiver), start the backend with `PORT=5001 node backend/src/server.js`.
+
+### AI-Assisted Development Transparency
+- **Original Core Domain & Solver:** University workforce workflow, LPU pilot dataset, Express REST API, SHA-256 Duty Leave verification, and Google OR-Tools CP-SAT constraint solver.
+- **AI-Assisted Enhancements:** Codebase simplification (Ponytail refactoring), unified Light/Dark design system, WCAG 2.2 AA accessibility upgrades, React code-splitting, and documentation updates.
+
+

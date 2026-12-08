@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import db from '../db/db.js';
-import { v4 as uuidv4 } from 'uuid';
+import { makeId } from '../utils/helpers.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'lpu-eventsphere-super-secret-jwt-key-2026';
 
@@ -67,7 +67,7 @@ export const requireRole = (allowedRoles) => {
 export const logAudit = (userId, action, entityType, entityId, oldValues = {}, newValues = {}) => {
   try {
     db.insert('audit_logs', {
-      id: 'aud-' + uuidv4().substring(0, 8),
+      id: makeId('aud'),
       user_id: userId,
       action,
       entity_type: entityType,

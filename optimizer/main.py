@@ -4,7 +4,7 @@ Port: 8000
 """
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 from solver import WorkforceOptimizer
 import os

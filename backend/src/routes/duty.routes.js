@@ -2,34 +2,37 @@ import express from 'express';
 import db from '../db/db.js';
 import { verifyToken, requireRole, logAudit } from '../middleware/auth.js';
 import dutyService from '../services/dutyService.js';
+import { sendError } from '../utils/helpers.js';
 
 const router = express.Router();
+const STAFF_ROLES = ['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR'];
 
 // Coordinator verifies duty hours and produces verified duty record
-router.post('/assignments/:id/verify-duty', verifyToken, requireRole(['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR']), (req, res) => {
+router.post('/assignments/:id/verify-duty', verifyToken, requireRole(STAFF_ROLES), (req, res) => {
   const { verified_hours, notes } = req.body;
-  if (!verified_hours) {
-    return res.status(400).json({ success: false, error: { message: 'verified_hours is required' } });
+  const hours = Number(verified_hours);
+  if (!Number.isFinite(hours) || hours <= 0) {
+    return sendError(res, 400, 'verified_hours must be a positive number');
   }
 
   try {
-    const result = dutyService.verifyDuty(req.params.id, verified_hours, req.user.id, notes);
-    logAudit(req.user.id, 'VERIFY_DUTY', 'duty_records', result.duty_record.id, {}, { hours: verified_hours });
+    const result = dutyService.verifyDuty(req.params.id, hours, req.user.id, notes);
+    logAudit(req.user.id, 'VERIFY_DUTY', 'duty_records', result.duty_record.id, {}, { hours });
     res.json({ success: true, data: result });
   } catch (err) {
-    res.status(500).json({ success: false, error: { message: err.message } });
+    sendError(res, 500, err.message);
   }
 });
 
 // Export LPU Duty Leave (DL) CSV Manifest
-router.get('/events/:eventId/duty-leave/csv', verifyToken, requireRole(['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR']), (req, res) => {
+router.get('/events/:eventId/duty-leave/csv', verifyToken, requireRole(STAFF_ROLES), (req, res) => {
   try {
     const csvData = dutyService.generateDutyLeaveCSV(req.params.eventId);
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', `attachment; filename="LPU_Duty_Leave_Manifest_${req.params.eventId}.csv"`);
     res.send(csvData);
   } catch (err) {
-    res.status(500).json({ success: false, error: { message: err.message } });
+    sendError(res, 500, err.message);
   }
 });
 
@@ -41,7 +44,7 @@ router.get('/duty-records/:id/slip.pdf', async (req, res) => {
     res.setHeader('Content-Disposition', `inline; filename="LPU_Duty_Slip_${req.params.id}.pdf"`);
     res.send(pdfBuffer);
   } catch (err) {
-    res.status(404).json({ success: false, error: { message: err.message } });
+    sendError(res, 404, err.message);
   }
 });
 
@@ -75,4 +78,3 @@ router.get('/verify-hash/:hash', (req, res) => {
 });
 
 export default router;
-

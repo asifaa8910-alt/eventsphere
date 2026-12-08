@@ -2,9 +2,11 @@ import express from 'express';
 import db from '../db/db.js';
 import { verifyToken, requireRole, logAudit } from '../middleware/auth.js';
 import aiService from '../services/aiService.js';
-import { v4 as uuidv4 } from 'uuid';
+import { makeId, indexBy, sendError } from '../utils/helpers.js';
 
 const router = express.Router();
+const STAFF_ROLES = ['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR'];
+const VALID_APP_STATUSES = ['APPLIED', 'SCREENED', 'INTERVIEW_SCHEDULED', 'INTERVIEWED', 'OFFERED', 'WAITLISTED', 'REJECTED', 'CONFIRMED'];
 
 // Volunteer applies to event
 router.post('/events/:eventId/apply', verifyToken, requireRole('VOLUNTEER'), async (req, res) => {
@@ -12,16 +14,11 @@ router.post('/events/:eventId/apply', verifyToken, requireRole('VOLUNTEER'), asy
   const eventId = req.params.eventId;
 
   const profile = db.findOne('volunteer_profiles', vp => vp.user_id === req.user.id);
-  if (!profile) {
-    return res.status(400).json({ success: false, error: { message: 'Volunteer profile not found' } });
-  }
+  if (!profile) return sendError(res, 400, 'Volunteer profile not found');
 
   const existing = db.findOne('applications', a => a.event_id === eventId && a.volunteer_profile_id === profile.id);
-  if (existing) {
-    return res.status(409).json({ success: false, error: { message: 'Already applied to this event' } });
-  }
+  if (existing) return sendError(res, 409, 'Already applied to this event');
 
-  // Assistive AI Skill Extraction
   let aiSkills = [];
   let aiSummary = '';
   if (statement) {
@@ -34,7 +31,7 @@ router.post('/events/:eventId/apply', verifyToken, requireRole('VOLUNTEER'), asy
     }
   }
 
-  const applicationId = 'app-' + uuidv4().substring(0, 8);
+  const applicationId = makeId('app');
   const application = db.insert('applications', {
     id: applicationId,
     event_id: eventId,
@@ -53,27 +50,27 @@ router.post('/events/:eventId/apply', verifyToken, requireRole('VOLUNTEER'), asy
 });
 
 // Coordinator views event applications
-router.get('/events/:eventId/applications', verifyToken, requireRole(['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR']), (req, res) => {
+router.get('/events/:eventId/applications', verifyToken, requireRole(STAFF_ROLES), (req, res) => {
   const eventId = req.params.eventId;
   const applications = db.find('applications', a => a.event_id === eventId);
-  const profiles = db.find('volunteer_profiles');
-  const users = db.find('users');
-  const roles = db.find('event_roles', r => r.event_id === eventId);
-  const vSkills = db.find('volunteer_skills');
-  const skills = db.find('skills');
-  const interviews = db.find('interviews');
-  const evaluations = db.find('interview_evaluations');
+  const profileMap = indexBy(db.find('volunteer_profiles'));
+  const userMap = indexBy(db.find('users'));
+  const roleMap = indexBy(db.find('event_roles', r => r.event_id === eventId));
+  const skillMap = indexBy(db.find('skills'));
+  const interviewMap = indexBy(db.find('interviews'), 'application_id');
+  const evalMap = indexBy(db.find('interview_evaluations'), 'interview_id');
+
+  const skillsByProfile = new Map();
+  for (const vs of db.find('volunteer_skills')) {
+    const list = skillsByProfile.get(vs.volunteer_profile_id) || [];
+    list.push({ ...vs, skill: skillMap.get(vs.skill_id) });
+    skillsByProfile.set(vs.volunteer_profile_id, list);
+  }
 
   const enriched = applications.map(app => {
-    const profile = profiles.find(p => p.id === app.volunteer_profile_id);
-    const user = profile ? users.find(u => u.id === profile.user_id) : null;
-    const preferredRole = roles.find(r => r.id === app.preferred_role_id);
-    const userSkills = profile ? vSkills.filter(vs => vs.volunteer_profile_id === profile.id).map(vs => ({
-      ...vs,
-      skill: skills.find(s => s.id === vs.skill_id)
-    })) : [];
-    const interview = interviews.find(i => i.application_id === app.id);
-    const evaluation = interview ? evaluations.find(e => e.interview_id === interview.id) : null;
+    const profile = profileMap.get(app.volunteer_profile_id);
+    const user = profile ? userMap.get(profile.user_id) : null;
+    const interview = interviewMap.get(app.id);
 
     return {
       ...app,
@@ -88,11 +85,11 @@ router.get('/events/:eventId/applications', verifyToken, requireRole(['SUPER_ADM
         bio: profile ? profile.bio : '',
         verified_hours: profile ? profile.total_verified_hours : 0,
         average_rating: profile ? profile.average_rating : 5.0,
-        skills: userSkills
+        skills: profile ? (skillsByProfile.get(profile.id) || []) : []
       },
-      preferred_role: preferredRole,
+      preferred_role: roleMap.get(app.preferred_role_id),
       interview,
-      evaluation
+      evaluation: interview ? (evalMap.get(interview.id) || null) : null
     };
   });
 
@@ -100,60 +97,53 @@ router.get('/events/:eventId/applications', verifyToken, requireRole(['SUPER_ADM
 });
 
 // Update application status (Screen, Select, Waitlist, Reject)
-router.patch('/applications/:id/status', verifyToken, requireRole(['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR']), (req, res) => {
+router.patch('/applications/:id/status', verifyToken, requireRole(STAFF_ROLES), (req, res) => {
   const { status, screening_notes } = req.body;
-  const valid = ['APPLIED', 'SCREENED', 'INTERVIEW_SCHEDULED', 'INTERVIEWED', 'OFFERED', 'WAITLISTED', 'REJECTED', 'CONFIRMED'];
-  if (!valid.includes(status)) {
-    return res.status(400).json({ success: false, error: { message: 'Invalid application status' } });
+  if (!VALID_APP_STATUSES.includes(status)) {
+    return sendError(res, 400, 'Invalid application status');
   }
 
-  const updated = db.update('applications', a => a.id === req.params.id, {
-    status,
-    screening_notes: screening_notes !== undefined ? screening_notes : undefined
-  });
+  const updates = { status };
+  if (screening_notes !== undefined) updates.screening_notes = screening_notes;
 
-  if (!updated) {
-    return res.status(404).json({ success: false, error: { message: 'Application not found' } });
-  }
+  const updated = db.update('applications', a => a.id === req.params.id, updates);
+  if (!updated) return sendError(res, 404, 'Application not found');
 
   logAudit(req.user.id, 'UPDATE_APPLICATION_STATUS', 'applications', req.params.id, {}, { status });
   res.json({ success: true, data: updated });
 });
 
 // Schedule Interview (Phase 2)
-router.post('/applications/:id/interview', verifyToken, requireRole(['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR']), (req, res) => {
+router.post('/applications/:id/interview', verifyToken, requireRole(STAFF_ROLES), (req, res) => {
   const { scheduled_at, duration_minutes, location_or_link } = req.body;
-  if (!scheduled_at) {
-    return res.status(400).json({ success: false, error: { message: 'scheduled_at timestamp required' } });
-  }
+  if (!scheduled_at) return sendError(res, 400, 'scheduled_at timestamp required');
 
-  const interviewId = 'intv-' + uuidv4().substring(0, 8);
   const interview = db.insert('interviews', {
-    id: interviewId,
+    id: makeId('intv'),
     application_id: req.params.id,
     interviewer_id: req.user.id,
     scheduled_at,
     duration_minutes: duration_minutes || 15,
     location_or_link: location_or_link || 'Block 32 Interview Room 3',
     status: 'SCHEDULED'
-  });
+  }, false);
 
   db.update('applications', a => a.id === req.params.id, { status: 'INTERVIEW_SCHEDULED' });
   res.status(201).json({ success: true, data: interview });
 });
 
 // Record Interview Evaluation Rubric (Phase 2)
-router.post('/interviews/:id/evaluations', verifyToken, requireRole(['SUPER_ADMIN', 'DEPT_ADMIN', 'EVENT_COORDINATOR']), (req, res) => {
+router.post('/interviews/:id/evaluations', verifyToken, requireRole(STAFF_ROLES), (req, res) => {
   const { communication_score, commitment_score, skill_score, notes, recommendation } = req.body;
 
-  const comm = Math.min(5, Math.max(1, parseInt(communication_score) || 3));
-  const committ = Math.min(5, Math.max(1, parseInt(commitment_score) || 3));
-  const skill = Math.min(5, Math.max(1, parseInt(skill_score) || 3));
+  const clampScore = val => Math.min(5, Math.max(1, parseInt(val, 10) || 3));
+  const comm = clampScore(communication_score);
+  const committ = clampScore(commitment_score);
+  const skill = clampScore(skill_score);
   const total = Number(((comm + committ + skill) / 3.0).toFixed(2));
 
-  const evalId = 'eval-' + uuidv4().substring(0, 8);
   const evaluation = db.insert('interview_evaluations', {
-    id: evalId,
+    id: makeId('eval'),
     interview_id: req.params.id,
     evaluator_id: req.user.id,
     communication_score: comm,
@@ -162,17 +152,17 @@ router.post('/interviews/:id/evaluations', verifyToken, requireRole(['SUPER_ADMI
     total_score: total,
     notes: notes || '',
     recommendation: recommendation || (total >= 4.0 ? 'SELECT' : total >= 3.0 ? 'WAITLIST' : 'REJECT')
-  });
+  }, false);
 
   const interview = db.findOne('interviews', i => i.id === req.params.id);
   if (interview) {
-    db.update('interviews', i => i.id === req.params.id, { status: 'COMPLETED' });
-    const appStatus = evaluation.recommendation === 'SELECT' ? 'OFFERED' : (evaluation.recommendation === 'WAITLIST' ? 'WAITLISTED' : 'REJECTED');
-    db.update('applications', a => a.id === interview.application_id, { status: appStatus });
+    db.update('interviews', i => i.id === req.params.id, { status: 'COMPLETED' }, false);
+    const statusMap = { SELECT: 'OFFERED', WAITLIST: 'WAITLISTED', REJECT: 'REJECTED' };
+    db.update('applications', a => a.id === interview.application_id, { status: statusMap[evaluation.recommendation] || 'REJECTED' }, false);
   }
+  db.saveDatabase();
 
   res.status(201).json({ success: true, data: evaluation });
 });
 
 export default router;
-

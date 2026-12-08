@@ -1,34 +1,46 @@
 import express from 'express';
 import db from '../db/db.js';
 import { verifyToken, requireRole } from '../middleware/auth.js';
+import { indexBy } from '../utils/helpers.js';
 
 const router = express.Router();
+const ACTIVE_STATUSES = new Set(['RECRUITMENT_OPEN', 'STAFFING_FINALIZED', 'IN_PROGRESS']);
 
-// University-wide analytics (Super Admin)
+// University-wide analytics (Super Admin & Dept Admin)
 router.get('/university-overview', verifyToken, requireRole(['SUPER_ADMIN', 'DEPT_ADMIN']), (req, res) => {
   const events = db.find('events');
   const departments = db.find('departments');
   const profiles = db.find('volunteer_profiles');
-  const assignments = db.find('assignments');
   const duties = db.find('duty_records');
 
   const totalVerifiedHours = profiles.reduce((acc, p) => acc + (p.total_verified_hours || 0), 0);
-  const activeEvents = events.filter(e => ['RECRUITMENT_OPEN', 'STAFFING_FINALIZED', 'IN_PROGRESS'].includes(e.status)).length;
-  const completedEvents = events.filter(e => e.status === 'COMPLETED').length;
+  let activeEvents = 0;
+  let completedEvents = 0;
+  const eventCountByDept = new Map();
+  const deptByEventId = new Map();
 
-  const departmentBreakdown = departments.map(d => {
-    const deptEvents = events.filter(e => e.department_id === d.id);
-    const eventIds = deptEvents.map(e => e.id);
-    const deptDuties = duties.filter(dr => eventIds.includes(dr.event_id));
-    const deptHours = deptDuties.reduce((acc, dr) => acc + (dr.verified_hours || 0), 0);
-    return {
-      id: d.id,
-      name: d.name,
-      code: d.code,
-      total_events: deptEvents.length,
-      verified_hours: Number(deptHours.toFixed(1))
-    };
-  });
+  for (const e of events) {
+    if (ACTIVE_STATUSES.has(e.status)) activeEvents++;
+    if (e.status === 'COMPLETED') completedEvents++;
+    eventCountByDept.set(e.department_id, (eventCountByDept.get(e.department_id) || 0) + 1);
+    deptByEventId.set(e.id, e.department_id);
+  }
+
+  const hoursByDept = new Map();
+  for (const dr of duties) {
+    const deptId = deptByEventId.get(dr.event_id);
+    if (deptId) {
+      hoursByDept.set(deptId, (hoursByDept.get(deptId) || 0) + (dr.verified_hours || 0));
+    }
+  }
+
+  const departmentBreakdown = departments.map(d => ({
+    id: d.id,
+    name: d.name,
+    code: d.code,
+    total_events: eventCountByDept.get(d.id) || 0,
+    verified_hours: Number((hoursByDept.get(d.id) || 0).toFixed(1))
+  }));
 
   res.json({
     success: true,
@@ -50,49 +62,53 @@ router.get('/university-overview', verifyToken, requireRole(['SUPER_ADMIN', 'DEP
 // Gamification Leaderboard
 router.get('/leaderboard', verifyToken, (req, res) => {
   const profiles = db.find('volunteer_profiles');
-  const users = db.find('users');
-  const volBadges = db.find('volunteer_badges');
-  const badges = db.find('badges');
+  const userMap = indexBy(db.find('users'));
+  const badgeMap = indexBy(db.find('badges'));
+  const badgesByProfile = new Map();
 
-  const ranked = profiles.map(p => {
-    const u = users.find(usr => usr.id === p.user_id) || {};
-    const earned = volBadges.filter(vb => vb.volunteer_profile_id === p.id).map(vb => {
-      return badges.find(b => b.id === vb.badge_id);
-    }).filter(Boolean);
+  for (const vb of db.find('volunteer_badges')) {
+    const badge = badgeMap.get(vb.badge_id);
+    if (!badge) continue;
+    const list = badgesByProfile.get(vb.volunteer_profile_id) || [];
+    list.push(badge);
+    badgesByProfile.set(vb.volunteer_profile_id, list);
+  }
 
-    return {
-      profile_id: p.id,
-      name: u.full_name || 'Student Volunteer',
-      reg_no: p.reg_no,
-      department: p.department_id,
-      total_hours: p.total_verified_hours,
-      events_completed: p.total_events_completed,
-      rating: p.average_rating,
-      badges: earned
-    };
-  });
+  const ranked = profiles
+    .map(p => {
+      const u = userMap.get(p.user_id) || {};
+      return {
+        profile_id: p.id,
+        name: u.full_name || 'Student Volunteer',
+        reg_no: p.reg_no,
+        department: p.department_id,
+        total_hours: p.total_verified_hours,
+        events_completed: p.total_events_completed,
+        rating: p.average_rating,
+        badges: badgesByProfile.get(p.id) || []
+      };
+    })
+    .sort((a, b) => b.total_hours - a.total_hours)
+    .slice(0, 10);
 
-  ranked.sort((a, b) => b.total_hours - a.total_hours);
-
-  res.json({ success: true, data: ranked.slice(0, 10) });
+  res.json({ success: true, data: ranked });
 });
 
 // Audit Logs (Super Admin)
 router.get('/audit-logs', verifyToken, requireRole('SUPER_ADMIN'), (req, res) => {
-  const logs = db.find('audit_logs');
-  const users = db.find('users');
+  const logs = db.find('audit_logs').slice(-50).reverse();
+  const userMap = indexBy(db.find('users'));
 
   const enriched = logs.map(l => {
-    const u = users.find(usr => usr.id === l.user_id);
+    const u = userMap.get(l.user_id);
     return {
       ...l,
       user_name: u ? u.full_name : 'System',
       user_email: u ? u.email : ''
     };
-  }).reverse();
+  });
 
-  res.json({ success: true, data: enriched.slice(0, 50) });
+  res.json({ success: true, data: enriched });
 });
 
 export default router;
-

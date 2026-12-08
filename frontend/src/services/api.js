@@ -8,28 +8,15 @@ class ApiService {
 
   setToken(token) {
     this.token = token;
-    if (token) {
-      localStorage.setItem('eventsphere_token', token);
-    } else {
-      localStorage.removeItem('eventsphere_token');
-    }
+    if (token) localStorage.setItem('eventsphere_token', token);
+    else localStorage.removeItem('eventsphere_token');
   }
 
   async request(endpoint, options = {}) {
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    };
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
 
-    if (this.token) {
-      headers['Authorization'] = `Bearer ${this.token}`;
-    }
-
-    const res = await fetch(`${API_BASE}${endpoint}`, {
-      ...options,
-      headers
-    });
-
+    const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
     if (res.status === 401 && !endpoint.includes('/auth/login')) {
       console.warn('Session expired or unauthorized');
     }
@@ -41,274 +28,101 @@ class ApiService {
     return json;
   }
 
+  get(endpoint, params = {}) {
+    const query = new URLSearchParams(params).toString();
+    return this.request(`${endpoint}${query ? `?${query}` : ''}`);
+  }
+
+  send(endpoint, method, body) {
+    return this.request(endpoint, { method, body: JSON.stringify(body) });
+  }
+
   // Auth
   async login(email, password) {
-    const res = await this.request('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password })
-    });
-    if (res.success && res.data?.token) {
-      this.setToken(res.data.token);
-    }
+    const res = await this.send('/auth/login', 'POST', { email, password });
+    if (res.success && res.data?.token) this.setToken(res.data.token);
     return res.data;
   }
 
-  async getMe() {
-    return this.request('/auth/me');
-  }
+  getMe() { return this.get('/auth/me'); }
 
   async register(userData) {
-    const res = await this.request('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(userData)
-    });
-    if (res.success && res.data?.token) {
-      this.setToken(res.data.token);
-    }
+    const res = await this.send('/auth/register', 'POST', userData);
+    if (res.success && res.data?.token) this.setToken(res.data.token);
     return res.data;
   }
 
-  logout() {
-    this.setToken(null);
-  }
+  logout() { this.setToken(null); }
+
+  // Departments & Clubs
+  getDepartments() { return this.get('/departments'); }
+  createDepartment(data) { return this.send('/departments', 'POST', data); }
 
   // Events
-  async getEvents(params = {}) {
-    const query = new URLSearchParams(params).toString();
-    return this.request(`/events${query ? `?${query}` : ''}`);
-  }
-
-  async getEvent(id) {
-    return this.request(`/events/${id}`);
-  }
-
-  async createEvent(eventData) {
-    return this.request('/events', {
-      method: 'POST',
-      body: JSON.stringify(eventData)
-    });
-  }
-
-  async updateEventStatus(id, status) {
-    return this.request(`/events/${id}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status })
-    });
-  }
-
-  async addRole(eventId, roleData) {
-    return this.request(`/events/${eventId}/roles`, {
-      method: 'POST',
-      body: JSON.stringify(roleData)
-    });
-  }
-
-  async addShift(roleId, shiftData) {
-    return this.request(`/events/roles/${roleId}/shifts`, {
-      method: 'POST',
-      body: JSON.stringify(shiftData)
-    });
-  }
+  getEvents(params = {}) { return this.get('/events', params); }
+  getEvent(id) { return this.get(`/events/${id}`); }
+  createEvent(eventData) { return this.send('/events', 'POST', eventData); }
+  updateEventStatus(id, status) { return this.send(`/events/${id}/status`, 'PATCH', { status }); }
+  addRole(eventId, roleData) { return this.send(`/events/${eventId}/roles`, 'POST', roleData); }
+  addShift(roleId, shiftData) { return this.send(`/events/roles/${roleId}/shifts`, 'POST', shiftData); }
 
   // Applications
-  async applyToEvent(eventId, data) {
-    return this.request(`/events/${eventId}/apply`, {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
+  applyToEvent(eventId, data) { return this.send(`/events/${eventId}/apply`, 'POST', data); }
+  getApplications(eventId) { return this.get(`/events/${eventId}/applications`); }
+  updateApplicationStatus(id, status, notes = '') {
+    return this.send(`/applications/${id}/status`, 'PATCH', { status, screening_notes: notes });
   }
-
-  async getApplications(eventId) {
-    return this.request(`/events/${eventId}/applications`);
-  }
-
-  async updateApplicationStatus(id, status, notes = '') {
-    return this.request(`/applications/${id}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status, screening_notes: notes })
-    });
-  }
-
-  async scheduleInterview(applicationId, data) {
-    return this.request(`/applications/${applicationId}/interview`, {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-  }
-
-  async evaluateInterview(interviewId, rubric) {
-    return this.request(`/interviews/${interviewId}/evaluations`, {
-      method: 'POST',
-      body: JSON.stringify(rubric)
-    });
-  }
+  scheduleInterview(applicationId, data) { return this.send(`/applications/${applicationId}/interview`, 'POST', data); }
+  evaluateInterview(interviewId, rubric) { return this.send(`/interviews/${interviewId}/evaluations`, 'POST', rubric); }
 
   // Matching & Optimization
-  async generateMatches(eventId, weights = null) {
-    return this.request(`/events/${eventId}/generate`, {
-      method: 'POST',
-      body: JSON.stringify({ weights })
-    });
-  }
-
-  async confirmMatches(eventId) {
-    return this.request(`/events/${eventId}/confirm`, {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
-  }
-
-  async overrideAssignment(assignmentId, data) {
-    return this.request(`/assignments/${assignmentId}/override`, {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-  }
+  generateMatches(eventId, weights = null) { return this.send(`/events/${eventId}/generate`, 'POST', { weights }); }
+  confirmMatches(eventId) { return this.send(`/events/${eventId}/confirm`, 'POST', {}); }
+  overrideAssignment(assignmentId, data) { return this.send(`/assignments/${assignmentId}/override`, 'POST', data); }
 
   // Live Operations
-  async getLiveRoster(eventId) {
-    return this.request(`/operations/events/${eventId}/live-roster`);
+  getLiveRoster(eventId) { return this.get(`/operations/events/${eventId}/live-roster`); }
+  checkInVolunteer(assignmentId, method = 'COORDINATOR_TOGGLE') {
+    return this.send(`/operations/assignments/${assignmentId}/check-in`, 'POST', { checkin_method: method });
   }
-
-  async checkInVolunteer(assignmentId, method = 'COORDINATOR_TOGGLE') {
-    return this.request(`/operations/assignments/${assignmentId}/check-in`, {
-      method: 'POST',
-      body: JSON.stringify({ checkin_method: method })
-    });
-  }
-
-  async checkOutVolunteer(assignmentId) {
-    return this.request(`/operations/assignments/${assignmentId}/check-out`, {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
-  }
-
-  async markNoShow(assignmentId) {
-    return this.request(`/operations/assignments/${assignmentId}/no-show`, {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
-  }
-
-  async getReallocationStandbys(shiftId) {
-    return this.request(`/operations/shifts/${shiftId}/reallocation-standbys`);
-  }
-
-  async commitReallocation(shiftId, data) {
-    return this.request(`/operations/shifts/${shiftId}/reallocate`, {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-  }
+  checkOutVolunteer(assignmentId) { return this.send(`/operations/assignments/${assignmentId}/check-out`, 'POST', {}); }
+  markNoShow(assignmentId) { return this.send(`/operations/assignments/${assignmentId}/no-show`, 'POST', {}); }
+  getReallocationStandbys(shiftId) { return this.get(`/operations/shifts/${shiftId}/reallocation-standbys`); }
+  commitReallocation(shiftId, data) { return this.send(`/operations/shifts/${shiftId}/reallocate`, 'POST', data); }
 
   // Duty & DL Slips
-  async verifyDuty(assignmentId, hours, notes = '') {
-    return this.request(`/duty/assignments/${assignmentId}/verify-duty`, {
-      method: 'POST',
-      body: JSON.stringify({ verified_hours: hours, notes })
-    });
+  verifyDuty(assignmentId, hours, notes = '') {
+    return this.send(`/duty/assignments/${assignmentId}/verify-duty`, 'POST', { verified_hours: hours, notes });
   }
 
   // Volunteer Portal
-  async getVolunteerSchedule() {
-    return this.request('/volunteer/schedule');
-  }
-
-  async getVolunteerPassport() {
-    return this.request('/volunteer/passport');
-  }
-
-  async updateAvailability(slots) {
-    return this.request('/volunteer/availability', {
-      method: 'POST',
-      body: JSON.stringify({ slots })
-    });
-  }
-
-  async getNotifications() {
-    return this.request('/volunteer/notifications');
-  }
+  getVolunteerSchedule() { return this.get('/volunteer/schedule'); }
+  getVolunteerPassport() { return this.get('/volunteer/passport'); }
+  updateAvailability(slots) { return this.send('/volunteer/availability', 'POST', { slots }); }
+  getNotifications() { return this.get('/volunteer/notifications'); }
+  markNotificationRead(id) { return this.send(`/volunteer/notifications/${id}/read`, 'PATCH', {}); }
 
   // Assistive AI
-  async planEventAI(title, type, attendees) {
-    return this.request('/ai/plan-event', {
-      method: 'POST',
-      body: JSON.stringify({ event_title: title, event_type: type, expected_attendees: attendees })
-    });
+  planEventAI(title, type, attendees) {
+    return this.send('/ai/plan-event', 'POST', { event_title: title, event_type: type, expected_attendees: attendees });
   }
-
-  async extractSkillsAI(text) {
-    return this.request('/ai/extract-skills', {
-      method: 'POST',
-      body: JSON.stringify({ text })
-    });
-  }
-
-  async getRiskAnalysis(eventId) {
-    return this.request(`/ai/risk-analysis/${eventId}`);
-  }
+  extractSkillsAI(text) { return this.send('/ai/extract-skills', 'POST', { text }); }
+  getRiskAnalysis(eventId) { return this.get(`/ai/risk-analysis/${eventId}`); }
 
   // Analytics
-  async getUniversityOverview() {
-    return this.request('/analytics/university-overview');
-  }
-
-  async getLeaderboard() {
-    return this.request('/analytics/leaderboard');
-  }
-
-  async getAuditLogs() {
-    return this.request('/analytics/audit-logs');
-  }
+  getUniversityOverview() { return this.get('/analytics/university-overview'); }
+  getLeaderboard() { return this.get('/analytics/leaderboard'); }
+  getAuditLogs() { return this.get('/analytics/audit-logs'); }
 
   // Interviews & Meetings
-  async getMeetings(params = {}) {
-    const query = new URLSearchParams(params).toString();
-    return this.request(`/meetings${query ? `?${query}` : ''}`);
-  }
-
-  async createMeeting(meetingData) {
-    return this.request('/meetings', {
-      method: 'POST',
-      body: JSON.stringify(meetingData)
-    });
-  }
-
-  async updateMeetingStatus(id, data) {
-    return this.request(`/meetings/${id}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify(data)
-    });
-  }
-
-  async rsvpMeeting(id, status) {
-    return this.request(`/meetings/${id}/rsvp`, {
-      method: 'POST',
-      body: JSON.stringify({ status })
-    });
-  }
-
-  async getInterviews(params = {}) {
-    const query = new URLSearchParams(params).toString();
-    return this.request(`/meetings/interviews${query ? `?${query}` : ''}`);
-  }
-
-  async scheduleDirectInterview(data) {
-    return this.request('/meetings/interviews/direct', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-  }
-
-  async updateInterviewStatus(id, data) {
-    return this.request(`/meetings/interviews/${id}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify(data)
-    });
-  }
+  getMeetings(params = {}) { return this.get('/meetings', params); }
+  createMeeting(meetingData) { return this.send('/meetings', 'POST', meetingData); }
+  updateMeetingStatus(id, data) { return this.send(`/meetings/${id}/status`, 'PATCH', data); }
+  rsvpMeeting(id, status) { return this.send(`/meetings/${id}/rsvp`, 'POST', { status }); }
+  getInterviews(params = {}) { return this.get('/meetings/interviews', params); }
+  scheduleDirectInterview(data) { return this.send('/meetings/interviews/direct', 'POST', data); }
+  updateInterviewStatus(id, data) { return this.send(`/meetings/interviews/${id}/status`, 'PATCH', data); }
 }
 
 export const api = new ApiService();
 export default api;
-

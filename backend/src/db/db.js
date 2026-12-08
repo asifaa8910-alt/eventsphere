@@ -46,6 +46,8 @@ class Database {
   generateSeedData() {
     const adminPassHash = bcrypt.hashSync('Admin@123', 10);
     const volPassHash = bcrypt.hashSync('Volunteer@123', 10);
+    const jan1 = '2026-01-01T00:00:00.000Z';
+    const now = new Date().toISOString();
 
     const departments = [
       {
@@ -595,7 +597,7 @@ class Database {
     return coll.find(predicate) || null;
   }
 
-  insert(collectionName, item) {
+  insert(collectionName, item, save = true) {
     if (!this.data[collectionName]) {
       this.data[collectionName] = [];
     }
@@ -604,11 +606,11 @@ class Database {
       created_at: item.created_at || new Date().toISOString()
     };
     this.data[collectionName].push(record);
-    this.saveDatabase();
+    if (save) this.saveDatabase();
     return record;
   }
 
-  update(collectionName, predicate, updates) {
+  update(collectionName, predicate, updates, save = true) {
     const coll = this.data[collectionName] || [];
     const index = coll.findIndex(predicate);
     if (index === -1) return null;
@@ -617,16 +619,16 @@ class Database {
       ...updates,
       updated_at: new Date().toISOString()
     };
-    this.saveDatabase();
+    if (save) this.saveDatabase();
     return this.data[collectionName][index];
   }
 
-  remove(collectionName, predicate) {
+  remove(collectionName, predicate, save = true) {
     const coll = this.data[collectionName] || [];
     const index = coll.findIndex(predicate);
     if (index === -1) return false;
     this.data[collectionName].splice(index, 1);
-    this.saveDatabase();
+    if (save) this.saveDatabase();
     return true;
   }
 

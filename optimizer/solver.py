@@ -6,7 +6,6 @@ Purpose: Multi-constraint volunteer-to-shift matching with workload fairness & e
 
 from typing import List, Dict, Any, Optional
 from ortools.sat.python import cp_model
-import math
 
 
 class WorkforceOptimizer:
@@ -41,11 +40,6 @@ class WorkforceOptimizer:
                   + w_pref * PrefScore - w_fairness * (HistoricHours / MaxHours)
         """
         model = cp_model.CpModel()
-        existing_assignments = existing_assignments or []
-
-        # Volunteer index mapping
-        v_map = {v["id"]: i for i, v in enumerate(volunteers)}
-        s_map = {s["id"]: j for j, s in enumerate(shifts)}
         num_v = len(volunteers)
         num_s = len(shifts)
 
@@ -102,7 +96,7 @@ class WorkforceOptimizer:
 
                 # ---------------- SOFT SCORING CALCULATION ----------------
                 skill_fit = (skill_matches / total_req) if total_req > 0 else 0.8
-                avail_fit = 1.0 if is_available else 0.0
+                avail_fit = 1.0
                 exp_score = min(float(v.get("total_events_completed", 0)) / 5.0, 1.0)
                 pref_score = 1.0 if s.get("role_id") == v.get("preferred_role_id") else 0.5
                 

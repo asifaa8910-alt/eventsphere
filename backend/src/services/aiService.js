@@ -1,5 +1,12 @@
 import db from '../db/db.js';
 
+const SKILL_KEYWORDS = [
+  ['Stage Sound & Lighting Tech', ['sound', 'audio', 'mic']],
+  ['Registration & Desk Coordination', ['desk', 'registration', 'entry']],
+  ['First Aid & Emergency Response', ['first aid', 'medical', 'cpr']],
+  ['VIP Guest Hospitality', ['guest', 'hospitality', 'vip']]
+];
+
 /**
  * Pluggable AI Service (Assistive Only, Never Decisional)
  * Adheres strictly to safety constraints:
@@ -21,7 +28,7 @@ export class AIService {
         const prompt = `As a university event workforce planner for Lovely Professional University, suggest 3-4 volunteer roles and shifts for:
 Event: ${eventTitle} (${eventType}), Expected Attendees: ${expectedAttendees}.
 Return strictly JSON with format: {"roles": [{"title": "...", "description": "...", "capacity": 2, "priority": "HIGH", "suggested_skills": ["..."], "shifts": [{"title": "...", "hours": 4, "location": "..."}]}]}`;
-        
+
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${this.geminiApiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -29,15 +36,13 @@ Return strictly JSON with format: {"roles": [{"title": "...", "description": "..
         });
         const data = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        const cleaned = text.replace(/```json/g, '').replace(/```/g, '').trim();
-        return JSON.parse(cleaned);
+        return JSON.parse(text.replace(/```json|```/g, '').trim());
       } catch (err) {
         console.warn('Gemini API call failed, using intelligent offline planner:', err.message);
       }
     }
 
-    // Contextual deterministic generator based on event characteristics
-    const count = parseInt(expectedAttendees) || 1000;
+    const count = parseInt(expectedAttendees, 10) || 1000;
     const isTech = /hack|code|tech|robot/i.test(eventTitle);
 
     return {
@@ -61,9 +66,7 @@ Return strictly JSON with format: {"roles": [{"title": "...", "description": "..
           capacity: Math.max(1, Math.round(count / 500)),
           priority: 'CRITICAL',
           suggested_skills: [isTech ? 'Coding/Technical Support' : 'Stage Sound & Lighting Tech'],
-          shifts: [
-            { title: 'Stage Pre-Flight & Live Control', hours: 5, location: 'AV Control Booth' }
-          ]
+          shifts: [{ title: 'Stage Pre-Flight & Live Control', hours: 5, location: 'AV Control Booth' }]
         },
         {
           title: 'Dignitary & VIP Hospitality',
@@ -71,9 +74,7 @@ Return strictly JSON with format: {"roles": [{"title": "...", "description": "..
           capacity: 2,
           priority: 'MEDIUM',
           suggested_skills: ['VIP Guest Hospitality'],
-          shifts: [
-            { title: 'Executive Lounge & Escort Duty', hours: 4, location: 'Block 32 VIP Lounge' }
-          ]
+          shifts: [{ title: 'Executive Lounge & Escort Duty', hours: 4, location: 'Block 32 VIP Lounge' }]
         }
       ]
     };
@@ -83,46 +84,37 @@ Return strictly JSON with format: {"roles": [{"title": "...", "description": "..
    * Extracts standardized skills from free-form student application bio.
    */
   async extractSkills(bioText) {
-    const catalog = db.find('skills').map(s => s.name);
-    const extracted = [];
-
     const lowerBio = bioText.toLowerCase();
-    for (const skill of catalog) {
-      const words = skill.toLowerCase().split(' ');
-      if (words.some(w => w.length > 3 && lowerBio.includes(w))) {
-        extracted.push(skill);
+    const extracted = new Set();
+
+    for (const { name } of db.find('skills')) {
+      if (name.toLowerCase().split(' ').some(w => w.length > 3 && lowerBio.includes(w))) {
+        extracted.add(name);
       }
     }
 
-    if (lowerBio.includes('sound') || lowerBio.includes('audio') || lowerBio.includes('mic')) {
-      if (!extracted.includes('Stage Sound & Lighting Tech')) extracted.push('Stage Sound & Lighting Tech');
-    }
-    if (lowerBio.includes('desk') || lowerBio.includes('registration') || lowerBio.includes('entry')) {
-      if (!extracted.includes('Registration & Desk Coordination')) extracted.push('Registration & Desk Coordination');
-    }
-    if (lowerBio.includes('first aid') || lowerBio.includes('medical') || lowerBio.includes('cpr')) {
-      if (!extracted.includes('First Aid & Emergency Response')) extracted.push('First Aid & Emergency Response');
-    }
-    if (lowerBio.includes('guest') || lowerBio.includes('hospitality') || lowerBio.includes('vip')) {
-      if (!extracted.includes('VIP Guest Hospitality')) extracted.push('VIP Guest Hospitality');
+    for (const [skillName, keywords] of SKILL_KEYWORDS) {
+      if (keywords.some(kw => lowerBio.includes(kw))) {
+        extracted.add(skillName);
+      }
     }
 
+    const skillsList = [...extracted];
     return {
-      extracted_skills: extracted,
-      summary: `Applicant emphasizes experience in ${extracted.join(', ') || 'general event support'}. Verified against LPU skill catalog.`
+      extracted_skills: skillsList,
+      summary: `Applicant emphasizes experience in ${skillsList.join(', ') || 'general event support'}. Verified against LPU skill catalog.`
     };
   }
 
   /**
    * Generates a plain-English explanation of deterministic matching scores.
-   * Note: The explanation is purely descriptive of the underlying math.
    */
   generatePlainEnglishExplanation(volunteerName, shiftTitle, breakdown) {
     const skillPct = Math.round((breakdown.skill_fit || 0.8) * 100);
     const hours = breakdown.prior_hours || 0;
     const fairnessNote = breakdown.fairness_penalty > 0.1
       ? `Workload equity balanced (student has performed ${hours} verified hours this term).`
-      : `High allocation priority given to distribute duty opportunities equitably.`;
+      : 'High allocation priority given to distribute duty opportunities equitably.';
 
     return `${volunteerName} was matched to "${shiftTitle}" with a composite score of ${Math.round((breakdown.composite_score || 0.7) * 100)}%. Possesses ${skillPct}% of required technical proficiencies and confirmed full availability during shift hours. ${fairnessNote}`;
   }
@@ -135,16 +127,18 @@ Return strictly JSON with format: {"roles": [{"title": "...", "description": "..
     if (!event) return { risk_score: 0.0, level: 'UNKNOWN' };
 
     const roles = db.find('event_roles', r => r.event_id === eventId);
-    const roleIds = roles.map(r => r.id);
-    const shifts = db.find('shifts', s => roleIds.includes(s.event_role_id));
+    const roleIdSet = new Set(roles.map(r => r.id));
+    const shifts = db.find('shifts', s => roleIdSet.has(s.event_role_id));
     const totalRequired = shifts.reduce((acc, s) => acc + (s.capacity || 1), 0);
 
-    const applications = db.find('applications', a => a.event_id === eventId);
-    const confirmedApps = applications.filter(a => ['CONFIRMED', 'APPLIED', 'OFFERED'].includes(a.status)).length;
+    const confirmedApps = db.find(
+      'applications',
+      a => a.event_id === eventId && ['CONFIRMED', 'APPLIED', 'OFFERED'].includes(a.status)
+    ).length;
 
     const fillRatio = totalRequired > 0 ? confirmedApps / totalRequired : 1.0;
     let riskScore = 0.1;
-    let reasons = [];
+    const reasons = [];
 
     if (fillRatio < 0.8) {
       riskScore += 0.5;
@@ -156,20 +150,19 @@ Return strictly JSON with format: {"roles": [{"title": "...", "description": "..
       reasons.push('Healthy applicant pipeline with >120% coverage.');
     }
 
-    const criticalRoles = roles.filter(r => r.priority === 'CRITICAL');
-    if (criticalRoles.length > 0) {
-      reasons.push(`Contains ${criticalRoles.length} mission-critical role(s) requiring strict skill validation.`);
+    const criticalCount = roles.filter(r => r.priority === 'CRITICAL').length;
+    if (criticalCount > 0) {
+      reasons.push(`Contains ${criticalCount} mission-critical role(s) requiring strict skill validation.`);
     }
 
-    const finalRisk = Math.min(1.0, Math.max(0.05, riskScore));
+    const finalRisk = Number(Math.min(1.0, Math.max(0.05, riskScore)).toFixed(2));
     const level = finalRisk > 0.6 ? 'HIGH' : finalRisk > 0.3 ? 'MEDIUM' : 'LOW';
 
-    // Update risk score on event
-    db.update('events', e => e.id === eventId, { risk_score: Number(finalRisk.toFixed(2)) });
+    db.update('events', e => e.id === eventId, { risk_score: finalRisk });
 
     return {
       event_id: eventId,
-      risk_score: Number(finalRisk.toFixed(2)),
+      risk_score: finalRisk,
       level,
       total_capacity: totalRequired,
       active_applicants: confirmedApps,
@@ -180,4 +173,3 @@ Return strictly JSON with format: {"roles": [{"title": "...", "description": "..
 
 export const aiService = new AIService();
 export default aiService;
-
