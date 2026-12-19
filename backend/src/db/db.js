@@ -129,7 +129,7 @@ class Database {
         id: 'usr-superadmin',
         email: 'admin@lpu.in',
         password_hash: adminPassHash,
-        full_name: 'Dr. Ramesh Sharma (Super Admin)',
+        full_name: 'Admin',
         phone: '+91 9876543210',
         role: 'SUPER_ADMIN',
         department_id: null,

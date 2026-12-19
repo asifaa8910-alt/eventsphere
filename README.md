@@ -21,7 +21,7 @@ The application features a **1-click Role Switcher** in the top navigation bar, 
 
 | Role | Name & Email | Password | Primary Console & Responsibilities |
 | :--- | :--- | :--- | :--- |
-| **Super Admin** | `admin@lpu.in`<br>*(Dr. Ramesh Sharma)* | `Admin@123` | **LPU Global Console:** Institutional metrics, department registry (SCSE, DSW, Clubs), university-wide audit trail, hours reporting. |
+| **Super Admin** | `admin@lpu.in`<br>*(Admin)* | `Admin@123` | **LPU Global Console:** Institutional metrics, department registry (SCSE, DSW, Clubs), university-wide audit trail, hours reporting. |
 | **Department Admin** | `scse.head@lpu.in`<br>*(Prof. Harpreet Kaur)* | `Admin@123` | **SCSE Department Portal:** Department events oversight, student volunteer directory, duty leave endorsements. |
 | **Event Coordinator** | `coordinator.techfest@lpu.in`<br>*(Vikramaditya Rao)* | `Admin@123` | **Event Operations Console:** Role/shift builder, applicant screening & interview rubric, OR-Tools matching solver, live attendance check-in/out, 1-click no-show reallocation, and verified duty certification. |
 | **Student Volunteer** | `rahul.12109845@lpu.in`<br>*(Rahul Sharma)* | `Volunteer@123` | **Student Portal:** Event discovery, 1-click applications, assigned shifts schedule, on-site QR check-in pass, and Volunteer Passport with downloadable DL slips. |

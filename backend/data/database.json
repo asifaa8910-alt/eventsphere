@@ -90,7 +90,7 @@
       "id": "usr-superadmin",
       "email": "admin@lpu.in",
       "password_hash": "$2a$10$Fw4bWt/6SVXYW5xICq4zGebb1.MbN4qKsPzBK8.rdee2hhcBuNF3.",
-      "full_name": "Dr. Ramesh Sharma (Super Admin)",
+      "full_name": "Admin",
       "phone": "+91 9876543210",
       "role": "SUPER_ADMIN",
       "department_id": null,

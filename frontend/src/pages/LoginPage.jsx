@@ -48,7 +48,7 @@ const PORTAL_ROLES = [
     icon: ShieldCheck,
     demoEmail: 'admin@lpu.in',
     demoPass: 'Admin@123',
-    demoName: 'Dr. Ramesh Sharma'
+    demoName: 'Admin'
   }
 ];
 
