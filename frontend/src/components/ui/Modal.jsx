@@ -4,8 +4,8 @@ export default function Modal({
   children,
   onClose,
   titleId,
-  backdropClass = 'bg-monday-ink/40 backdrop-blur-sm',
-  cardClass = 'bg-monday-snow rounded-3xl border border-monday-mist max-w-md w-full p-6 shadow-monday-hover space-y-4'
+  backdropClass = 'bg-black/40 backdrop-blur-sm',
+  cardClass = 'bg-camp-paper rounded-xl border border-camp-linen max-w-md w-full p-6 shadow-camp-sm space-y-4'
 }) {
   useEffect(() => {
     if (!onClose) return;

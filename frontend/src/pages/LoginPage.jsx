@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   GraduationCap, Calendar, Building2, ShieldCheck, Lock, Mail,
-  ArrowRight, Sparkles, UserPlus, CheckCircle2, AlertCircle, Eye, EyeOff, ArrowLeft
+  ArrowRight, UserPlus, CheckCircle2, AlertCircle, Eye, EyeOff, ArrowLeft
 } from 'lucide-react';
 import api from '../services/api.js';
 
@@ -13,7 +13,6 @@ const PORTAL_ROLES = [
     badge: 'Student Portal',
     description: 'Browse campus events, apply for roles, attend interviews & meetings, and download SHA-256 duty slips.',
     icon: GraduationCap,
-    pastel: 'bg-monday-mint/70 border-monday-violet ring-2 ring-monday-violet/25',
     demoEmail: 'rahul.12109845@lpu.in',
     demoPass: 'Volunteer@123',
     demoName: 'Rahul Sharma'
@@ -25,7 +24,6 @@ const PORTAL_ROLES = [
     badge: 'Operations Console',
     description: 'Build event shifts, screen candidates, conduct interviews & meetings, run OR-Tools matching & live check-in.',
     icon: Calendar,
-    pastel: 'bg-monday-periwinkle border-monday-violet ring-2 ring-monday-violet/25',
     demoEmail: 'coordinator.techfest@lpu.in',
     demoPass: 'Admin@123',
     demoName: 'Vikramaditya Rao'
@@ -37,7 +35,6 @@ const PORTAL_ROLES = [
     badge: 'Dean Oversight',
     description: 'Supervise departmental events, review student volunteer rosters, and host school-level briefing meetings.',
     icon: Building2,
-    pastel: 'bg-monday-sky/70 border-monday-violet ring-2 ring-monday-violet/25',
     demoEmail: 'scse.head@lpu.in',
     demoPass: 'Admin@123',
     demoName: 'Prof. Harpreet Kaur'
@@ -49,7 +46,6 @@ const PORTAL_ROLES = [
     badge: 'Apex Governance',
     description: 'University-wide analytics, DSO club governance, audit trails, and inter-departmental council meetings.',
     icon: ShieldCheck,
-    pastel: 'bg-monday-lavender border-monday-violet ring-2 ring-monday-violet/25',
     demoEmail: 'admin@lpu.in',
     demoPass: 'Admin@123',
     demoName: 'Dr. Ramesh Sharma'
@@ -155,39 +151,35 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
   };
 
   return (
-    <div className="card-monday p-6 sm:p-10 space-y-8 animate-fade-up">
-      {/* Header Row */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-monday-pebble pb-5">
+    <div className="card-camp p-6 sm:p-10 space-y-8 animate-fade-up">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-camp-linen pb-5">
         <div className="flex items-center space-x-3">
-          <div className="h-11 w-11 rounded-xl p-0.5 prism-mark">
-            <div className="h-full w-full bg-monday-snow rounded-[10px] flex items-center justify-center font-bold text-base text-monday-ink">
-              ES
-            </div>
-          </div>
+          <span className="h-10 w-10 rounded-lg bg-camp-orange text-white flex items-center justify-center font-semibold text-lg shadow-camp-chip" aria-hidden="true">
+            E
+          </span>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-monday-ink">
-              EventSphere <span className="hero-gradient-text font-semibold">Portal Login</span>
+            <h1 className="text-2xl sm:text-[29px] font-semibold tracking-[-0.52px] text-camp-ink">
+              EventSphere Portal Login
             </h1>
-            <p className="text-sm text-monday-slate">Lovely Professional University • Identity & Role Gateway</p>
+            <p className="text-sm text-camp-slate">Lovely Professional University • Identity & Role Gateway</p>
           </div>
         </div>
 
         {onBackHome && (
-          <button onClick={onBackHome} className="btn-secondary !px-4 !py-2 !text-xs">
-            <ArrowLeft className="w-3.5 h-3.5" />
+          <button type="button" onClick={onBackHome} className="btn-secondary">
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to Campus Home</span>
           </button>
         )}
       </div>
 
-      {/* Step 1: Role Picker */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-monday-violet">Step 1 of 2</span>
-            <h2 className="text-xl sm:text-2xl font-semibold text-monday-ink">Who are you signing in as?</h2>
+            <span className="pill-camp bg-camp-cream text-camp-ember mb-1">Step 1 of 2</span>
+            <h2 className="text-[22px] font-semibold tracking-[-0.37px] text-camp-ink">Who are you signing in as?</h2>
           </div>
-          <span className="text-sm text-monday-slate hidden sm:inline">Select your LPU campus role to continue</span>
+          <span className="text-sm text-camp-slate hidden sm:inline">Select your LPU campus role to continue</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" role="radiogroup" aria-label="Select campus role">
@@ -201,97 +193,95 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
                 role="radio"
                 aria-checked={isSelected}
                 onClick={() => handleSelectPersona(role.id)}
-                className={`group text-left p-6 rounded-3xl border transition-all duration-300 ${
+                className={`group text-left p-5 rounded-xl border transition-all duration-200 ${
                   isSelected
-                    ? `${role.pastel} shadow-monday -translate-y-0.5`
-                    : 'bg-monday-cloud/60 border-monday-mist hover:bg-monday-snow card-interactive'
+                    ? 'bg-camp-cream/60 border-camp-orange shadow-camp-sm'
+                    : 'bg-camp-fog/70 border-camp-linen hover:bg-camp-paper card-interactive'
                 }`}
               >
-                <div className="flex items-start justify-between mb-4">
-                  <div className={`p-3 rounded-2xl transition-transform duration-300 group-hover:scale-110 ${isSelected ? 'bg-monday-violet text-white' : 'bg-monday-snow text-monday-ink border border-monday-pebble'}`} aria-hidden="true">
+                <div className="flex items-start justify-between mb-3.5">
+                  <div className={`p-2.5 rounded-lg transition-transform group-hover:scale-105 ${isSelected ? 'bg-camp-orange text-white' : 'bg-camp-paper text-camp-ink shadow-camp-chip'}`} aria-hidden="true">
                     <Icon className="w-5 h-5" />
                   </div>
                   {isSelected && (
-                    <span className="pill-status bg-monday-snow text-monday-violet font-bold">
-                      <CheckCircle2 className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                    <span className="pill-camp bg-camp-paper text-camp-ember font-semibold shadow-camp-chip">
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-camp-orange" aria-hidden="true" />
                       Selected
                     </span>
                   )}
                 </div>
 
-                <div className="font-display font-semibold text-lg text-monday-ink">{role.title}</div>
-                <div className="text-xs font-semibold text-monday-violet mb-2">{role.subtitle}</div>
-                <p className="text-xs sm:text-[13px] text-monday-slate leading-relaxed line-clamp-3">{role.description}</p>
+                <div className="font-semibold text-[17px] text-camp-ink">{role.title}</div>
+                <div className="text-xs font-medium text-camp-stone mb-2">{role.subtitle}</div>
+                <p className="text-xs text-camp-slate leading-relaxed line-clamp-3">{role.description}</p>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Step 2: 50/50 Brand Panel + Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 banner-brand flex flex-col justify-between space-y-6">
-          <div className="banner-mesh absolute inset-0 opacity-30 pointer-events-none" aria-hidden="true"></div>
-          <div className="relative space-y-3">
-            <span className="pill-status bg-white/20 text-white uppercase tracking-wider">{activeRoleObj.badge}</span>
-            <h3 className="text-2xl font-semibold text-white">{activeRoleObj.title} Access Portal</h3>
-            <p className="text-sm text-white/85 leading-relaxed">{activeRoleObj.description}</p>
+        <div className="lg:col-span-5 bg-camp-fog rounded-xl border border-camp-linen p-6 flex flex-col justify-between space-y-5">
+          <div className="space-y-3">
+            <span className="pill-camp bg-camp-orange text-white uppercase tracking-wider">{activeRoleObj.badge}</span>
+            <h3 className="text-[22px] font-semibold tracking-[-0.37px] text-camp-ink">{activeRoleObj.title} Access Portal</h3>
+            <p className="text-[15px] text-camp-slate leading-relaxed">{activeRoleObj.description}</p>
 
-            <div className="bg-white/15 rounded-2xl p-4 space-y-1 text-xs">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-white/75">
+            <div className="bg-camp-paper rounded-lg p-4 border border-camp-linen space-y-1 text-xs shadow-camp-chip">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.3px] text-camp-slate">
                 Pre-Seeded LPU {activeRoleObj.title} Account
               </div>
-              <div className="font-bold text-white">{activeRoleObj.demoName}</div>
-              <div className="font-mono text-[11px] text-monday-mint">{activeRoleObj.demoEmail}</div>
-              <div className="font-mono text-[11px] text-white/80">Password: {activeRoleObj.demoPass}</div>
+              <div className="font-semibold text-sm text-camp-ink">{activeRoleObj.demoName}</div>
+              <div className="font-mono text-camp-ember font-semibold">{activeRoleObj.demoEmail}</div>
+              <div className="font-mono text-camp-slate">Password: {activeRoleObj.demoPass}</div>
             </div>
           </div>
 
-          <div className="space-y-2 pt-2">
+          <div className="space-y-2.5 pt-2">
             <button
               type="button"
               onClick={handleInstantDemoLogin}
               disabled={loading}
-              className="w-full py-2.5 px-5 rounded-full bg-white text-monday-violet hover:bg-monday-periwinkle font-bold text-xs transition flex items-center justify-center space-x-2"
+              className="btn-primary w-full !py-2.5"
             >
-              <Sparkles className="w-4 h-4" />
               <span>{loading ? 'Signing in...' : `Instant Sign In as ${activeRoleObj.title}`}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={fillDemoCredentials}
-              className="w-full py-2 px-5 rounded-full border border-white/50 hover:bg-white/10 text-white font-medium text-xs transition"
+              className="btn-secondary w-full !py-2 bg-camp-paper"
             >
               Fill Credentials into Form
             </button>
           </div>
         </div>
 
-        <div className="lg:col-span-7 bg-monday-cloud/60 rounded-3xl border border-monday-mist p-6 sm:p-8 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-monday-pebble pb-4">
+        <div className="lg:col-span-7 bg-camp-paper rounded-xl border border-camp-linen p-6 sm:p-8 space-y-5 shadow-camp-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-camp-linen pb-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-monday-violet">Step 2 of 2</span>
-              <h3 className="text-xl font-semibold text-monday-ink">
+              <span className="pill-camp bg-camp-cream text-camp-ember mb-1">Step 2 of 2</span>
+              <h3 className="text-[22px] font-semibold tracking-[-0.37px] text-camp-ink">
                 {authMode === 'LOGIN' ? `Sign In as ${activeRoleObj.title}` : 'Create New Student Account'}
               </h3>
             </div>
 
             {selectedPersona === 'VOLUNTEER' && (
-              <div className="flex p-1 bg-monday-snow rounded-full border border-monday-pebble text-xs font-medium">
+              <div className="flex p-1 bg-camp-fog rounded-full text-xs font-medium">
                 <button
                   type="button"
                   onClick={() => { setAuthMode('LOGIN'); setError(''); }}
-                  className={`px-3.5 py-1 rounded-full transition ${authMode === 'LOGIN' ? 'bg-monday-violet text-white' : 'text-monday-slate'}`}
+                  className={`px-3.5 py-1 rounded-full transition ${authMode === 'LOGIN' ? 'bg-camp-ink text-camp-inkText' : 'text-camp-slate'}`}
                 >
                   Sign In
                 </button>
                 <button
                   type="button"
                   onClick={() => { setAuthMode('REGISTER'); setError(''); }}
-                  className={`px-3.5 py-1 rounded-full transition flex items-center space-x-1 ${authMode === 'REGISTER' ? 'bg-monday-violet text-white' : 'text-monday-slate'}`}
+                  className={`px-3.5 py-1 rounded-full transition flex items-center space-x-1 ${authMode === 'REGISTER' ? 'bg-camp-ink text-camp-inkText' : 'text-camp-slate'}`}
                 >
-                  <UserPlus className="w-3 h-3" />
+                  <UserPlus className="w-3 h-3" aria-hidden="true" />
                   <span>New Student</span>
                 </button>
               </div>
@@ -299,8 +289,8 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
           </div>
 
           {error && (
-            <div role="alert" className="p-3 rounded-[6px] bg-monday-peony/60 border border-monday-cotton text-xs text-monday-ink flex items-start space-x-2">
-              <AlertCircle className="w-4 h-4 text-monday-violet shrink-0 mt-0.5" aria-hidden="true" />
+            <div role="alert" className="p-3 rounded-lg bg-camp-alert/15 border border-camp-alert/35 text-sm text-camp-ink flex items-start space-x-2">
+              <AlertCircle className="w-4 h-4 text-camp-alert shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
@@ -308,9 +298,9 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
           {authMode === 'LOGIN' ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4 text-sm">
               <div>
-                <label htmlFor="login-email" className="block font-medium text-monday-ink mb-1.5">University Email Address</label>
+                <label htmlFor="login-email" className="block font-medium text-camp-ink mb-1.5">University Email Address</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-monday-iron absolute left-3 top-2.5" aria-hidden="true" />
+                  <Mail className="w-4 h-4 text-camp-ash absolute left-3.5 top-3" aria-hidden="true" />
                   <input
                     id="login-email"
                     type="email"
@@ -318,15 +308,15 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     placeholder={activeRoleObj.demoEmail}
-                    className="input-monday !pl-9 !py-2.5"
+                    className="input-camp !pl-10"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="login-password" className="block font-medium text-monday-ink mb-1.5">Password</label>
+                <label htmlFor="login-password" className="block font-medium text-camp-ink mb-1.5">Password</label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-monday-iron absolute left-3 top-2.5" aria-hidden="true" />
+                  <Lock className="w-4 h-4 text-camp-ash absolute left-3.5 top-3" aria-hidden="true" />
                   <input
                     id="login-password"
                     type={showPassword ? 'text' : 'password'}
@@ -334,12 +324,12 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="input-monday !pl-9 !pr-10 !py-2.5"
+                    className="input-camp !pl-10 !pr-10"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-monday-slate hover:text-monday-ink"
+                    className="absolute right-3 top-3 text-camp-slate hover:text-camp-ink"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
@@ -353,69 +343,69 @@ export default function LoginPage({ initialRole = 'VOLUNTEER', onLoginSuccess, o
               </button>
             </form>
           ) : (
-            <form onSubmit={handleRegisterSubmit} className="space-y-3 text-xs">
+            <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="reg-fullname" className="block font-medium text-monday-ink mb-1">Full Name *</label>
+                  <label htmlFor="reg-fullname" className="block font-medium text-camp-ink mb-1">Full Name *</label>
                   <input
                     id="reg-fullname"
                     type="text"
                     value={regForm.full_name}
                     onChange={e => setRegForm({ ...regForm, full_name: e.target.value })}
                     placeholder="e.g., Ananya Sharma"
-                    className="input-monday"
+                    className="input-camp"
                     required
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-no" className="block font-medium text-monday-ink mb-1">LPU Reg No</label>
+                  <label htmlFor="reg-no" className="block font-medium text-camp-ink mb-1">LPU Reg No</label>
                   <input
                     id="reg-no"
                     type="text"
                     value={regForm.reg_no}
                     onChange={e => setRegForm({ ...regForm, reg_no: e.target.value })}
                     placeholder="e.g., 12104567"
-                    className="input-monday"
+                    className="input-camp"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="reg-email" className="block font-medium text-monday-ink mb-1">LPU Email *</label>
+                  <label htmlFor="reg-email" className="block font-medium text-camp-ink mb-1">LPU Email *</label>
                   <input
                     id="reg-email"
                     type="email"
                     value={regForm.email}
                     onChange={e => setRegForm({ ...regForm, email: e.target.value })}
                     placeholder="student@lpu.in"
-                    className="input-monday"
+                    className="input-camp"
                     required
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-password" className="block font-medium text-monday-ink mb-1">Password *</label>
+                  <label htmlFor="reg-password" className="block font-medium text-camp-ink mb-1">Password *</label>
                   <input
                     id="reg-password"
                     type="password"
                     value={regForm.password}
                     onChange={e => setRegForm({ ...regForm, password: e.target.value })}
                     placeholder="Create a strong password"
-                    className="input-monday"
+                    className="input-camp"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="reg-bio" className="block font-medium text-monday-ink mb-1">Skills & Bio</label>
+                <label htmlFor="reg-bio" className="block font-medium text-camp-ink mb-1">Skills & Bio</label>
                 <textarea
                   id="reg-bio"
                   rows={2}
                   value={regForm.bio}
                   onChange={e => setRegForm({ ...regForm, bio: e.target.value })}
                   placeholder="Stage management, sound tech, registration desk, hospitality..."
-                  className="input-monday"
+                  className="input-camp"
                 />
               </div>
 

@@ -2,9 +2,9 @@ import React from 'react';
 import { X } from 'lucide-react';
 
 const TONES = {
-  success: 'bg-monday-mint/70 border-monday-mist text-monday-ink',
-  error: 'bg-monday-peony/80 border-monday-cotton text-monday-ink',
-  info: 'bg-monday-periwinkle border-monday-mist text-monday-ink'
+  success: 'bg-camp-pulse/15 border-camp-pulse/35 text-camp-ink',
+  error: 'bg-camp-alert/15 border-camp-alert/35 text-camp-ink',
+  info: 'bg-camp-cream border-camp-orange/25 text-camp-ember'
 };
 
 export default function StatusBanner({ feedback, onDismiss }) {
@@ -23,7 +23,7 @@ export default function StatusBanner({ feedback, onDismiss }) {
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss notification"
-          className="p-1 rounded-full hover:bg-monday-ink/10 shrink-0"
+          className="p-1 rounded-full hover:bg-camp-fog shrink-0"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>

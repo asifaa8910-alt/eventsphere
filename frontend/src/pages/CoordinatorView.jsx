@@ -192,32 +192,32 @@ export default function CoordinatorView({ currentUser }) {
     <div className="space-y-8 animate-fade-up">
       <StatusBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div className="card-monday space-y-5">
+      <div className="card-camp border border-camp-linen space-y-5">
         <div className="flex flex-col gap-5">
           <div className="min-w-0">
-            <div className="text-xs font-bold text-monday-violet uppercase tracking-[0.2em] mb-1.5 flex items-center space-x-1.5">
-              <Calendar className="w-4 h-4" aria-hidden="true" />
-              <span>Event Operations Console</span>
-            </div>
+            <span className="pill-camp bg-camp-orange text-white mb-2">
+              <Calendar className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+              Event Operations Console
+            </span>
             <div className="flex flex-wrap items-center gap-3">
               <label htmlFor="coordinator-event-select" className="sr-only">Select active event</label>
               <select
                 id="coordinator-event-select"
                 value={selectedEventId}
                 onChange={(e) => setSelectedEventId(e.target.value)}
-                className="font-display font-semibold text-2xl sm:text-3xl text-monday-ink bg-transparent focus:outline-none cursor-pointer pr-6 hover:text-monday-violet transition max-w-full"
+                className="font-semibold text-2xl sm:text-[29px] tracking-[-0.52px] text-camp-ink bg-transparent focus:outline-none cursor-pointer pr-6 hover:text-camp-orange transition max-w-full"
               >
                 {events.map(e => (
                   <option key={e.id} value={e.id}>{e.title}</option>
                 ))}
               </select>
-              <span className={`pill-status ${getEventStatusClass(selectedEvent?.status)}`}>
+              <span className={`pill-camp ${getEventStatusClass(selectedEvent?.status)}`}>
                 {selectedEvent?.status?.replace('_', ' ')}
               </span>
             </div>
-            <p className="text-sm text-monday-slate mt-2 flex flex-wrap items-center gap-3">
+            <p className="text-sm text-camp-slate mt-2 flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-monday-violet" aria-hidden="true" />
+                <MapPin className="w-4 h-4" aria-hidden="true" />
                 {selectedEvent?.venue_name}
               </span>
               <span aria-hidden="true">•</span>
@@ -228,7 +228,7 @@ export default function CoordinatorView({ currentUser }) {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2 p-2 bg-monday-cloud rounded-2xl border border-monday-pebble" role="tablist" aria-label="Coordinator tools">
+          <div className="flex flex-wrap gap-2 p-2 bg-camp-fog rounded-xl" role="tablist" aria-label="Coordinator tools">
             {[
               { id: 'matching', label: '1. Intelligent Matcher', icon: Cpu },
               { id: 'operations', label: '2. Live Operations', icon: Clock },
@@ -243,10 +243,10 @@ export default function CoordinatorView({ currentUser }) {
                 role="tab"
                 aria-selected={activeTab === id}
                 onClick={() => setActiveTab(id)}
-                className={`flex items-center space-x-2 whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                className={`flex items-center space-x-2 whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-all ${
                   activeTab === id
-                    ? 'bg-monday-violet text-white shadow-sm'
-                    : 'text-monday-slate hover:text-monday-ink hover:bg-monday-snow'
+                    ? 'bg-camp-ink text-camp-inkText shadow-camp-chip'
+                    : 'text-camp-slate hover:text-camp-ink hover:bg-camp-paper'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -260,25 +260,26 @@ export default function CoordinatorView({ currentUser }) {
       {/* TAB 1: INTELLIGENT MATCHING */}
       {activeTab === 'matching' && (
         <div className="space-y-6">
-          <div className="banner-brand flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
-            <div className="banner-mesh absolute inset-0 opacity-25 pointer-events-none" aria-hidden="true"></div>
-            <div className="relative">
-              <div className="flex items-center space-x-2 text-white/80 text-xs font-bold uppercase tracking-[0.2em] mb-1.5">
-                <Cpu className="w-4 h-4" aria-hidden="true" />
-                <span>Multi-Constraint Optimization Engine</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">Automated, Explainable Workforce Allocation</h2>
-              <p className="text-white/85 text-sm mt-1.5 max-w-2xl">
+          <div className="banner-editorial flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+            <div>
+              <span className="pill-camp bg-camp-cream text-camp-ember mb-2">
+                <Cpu className="w-3.5 h-3.5 mr-1 text-camp-orange" aria-hidden="true" />
+                Multi-Constraint Optimization Engine
+              </span>
+              <h2 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.37px] text-camp-ink">
+                Automated, Explainable Workforce Allocation
+              </h2>
+              <p className="text-camp-slate text-[15px] mt-1.5 max-w-2xl">
                 Solves hard availability and mandatory skill constraints while explicitly optimizing for workload fairness and candidate competency.
               </p>
             </div>
 
-            <div className="relative flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={handleRunMatcher}
                 disabled={matchingLoading}
-                className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-full bg-white text-monday-violet hover:bg-monday-periwinkle font-bold text-sm transition-all hover:-translate-y-0.5 active:scale-[0.98]"
+                className="btn-primary"
               >
                 <RefreshCw className={`w-4 h-4 ${matchingLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>{matchingLoading ? 'Solving via CP-SAT...' : 'Run Optimization Solver'}</span>
@@ -287,33 +288,33 @@ export default function CoordinatorView({ currentUser }) {
               <button
                 type="button"
                 onClick={handleConfirmMatches}
-                className="inline-flex items-center space-x-2 whitespace-nowrap px-5 py-2.5 rounded-full bg-monday-successBtn hover:opacity-95 text-white font-bold text-sm transition-all hover:-translate-y-0.5 active:scale-[0.98]"
+                className="inline-flex items-center space-x-2 whitespace-nowrap rounded-full bg-camp-pulse hover:opacity-90 text-white font-medium text-sm px-5 py-2.5 transition-all hover:-translate-y-0.5 active:scale-[0.98]"
               >
-                <CheckCircle2 className="w-4 h-4 text-white" aria-hidden="true" />
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                 <span>Confirm & Lock Rosters</span>
               </button>
             </div>
           </div>
 
           {matchResults && (
-            <div className="bg-monday-periwinkle border border-monday-mist text-monday-ink p-4 rounded-2xl text-xs flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-camp-cream/65 border border-camp-linen text-camp-ink p-4 rounded-xl text-sm flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center space-x-3">
-                <span className="font-bold text-monday-violet">ENGINE:</span>
+                <span className="font-semibold text-camp-ember">ENGINE:</span>
                 <span className="font-medium">{matchResults.source}</span>
-                <span className="text-monday-fog" aria-hidden="true">|</span>
-                <span className="font-bold text-monday-forest">STATUS:</span>
-                <span className="pill-status bg-monday-mint text-monday-ink font-mono font-bold">{matchResults.status}</span>
+                <span className="text-camp-ash" aria-hidden="true">|</span>
+                <span className="font-semibold text-camp-ink">STATUS:</span>
+                <span className="pill-camp bg-camp-pulse text-white font-mono">{matchResults.status}</span>
               </div>
               <div>
-                Total Assignments Generated: <span className="font-bold">{matchResults.assignments?.length || 0}</span>
+                Total Assignments Generated: <span className="font-semibold">{matchResults.assignments?.length || 0}</span>
               </div>
             </div>
           )}
 
           <div className="space-y-4">
-            <h3 className="font-semibold text-lg text-monday-ink flex items-center space-x-2">
+            <h3 className="font-semibold text-[20px] text-camp-ink flex items-center space-x-2">
               <span>Proposed Match Rosters</span>
-              <span className="text-sm text-monday-slate font-normal">(with deterministic explainability cards)</span>
+              <span className="text-sm text-camp-slate font-normal">(with deterministic explainability cards)</span>
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -321,43 +322,43 @@ export default function CoordinatorView({ currentUser }) {
                 const bd = asg.score_breakdown || {};
                 const pct = Math.round((asg.score || 0.7) * 100);
                 return (
-                  <div key={idx} className="card-monday card-interactive space-y-4">
+                  <div key={idx} className="card-camp card-interactive border border-camp-linen space-y-4">
                     <div className="flex justify-between items-start">
                       <div>
-                        <div className="text-base font-semibold text-monday-ink">{asg.volunteer_name}</div>
-                        <div className="text-xs font-mono text-monday-slate">Reg No: {asg.reg_no || '12109845'}</div>
+                        <div className="text-base font-semibold text-camp-ink">{asg.volunteer_name}</div>
+                        <div className="text-xs font-mono text-camp-slate">Reg No: {asg.reg_no || '12109845'}</div>
                       </div>
                       <div className="text-right">
-                        <div className="font-display text-lg font-bold text-monday-violet">{pct}%</div>
-                        <div className="text-[11px] text-monday-slate font-medium uppercase">Composite Fit</div>
+                        <div className="text-lg font-semibold text-camp-orange">{pct}%</div>
+                        <div className="text-[11px] text-camp-slate font-medium uppercase">Composite Fit</div>
                       </div>
                     </div>
 
-                    <div className="bg-monday-cloud p-3 rounded-xl border border-monday-pebble text-sm">
-                      <div className="text-[11px] font-bold text-monday-slate uppercase">Assigned Shift</div>
-                      <div className="font-semibold text-monday-ink">{asg.shift_title}</div>
+                    <div className="bg-camp-fog p-3 rounded-lg text-sm">
+                      <div className="text-[11px] font-medium text-camp-slate uppercase">Assigned Shift</div>
+                      <div className="font-semibold text-camp-ink">{asg.shift_title}</div>
                     </div>
 
                     <div className="space-y-1.5 text-xs">
-                      <div className="flex justify-between text-monday-slate">
+                      <div className="flex justify-between text-camp-slate">
                         <span>Skill Proficiency Fit:</span>
-                        <span className="font-bold text-monday-ink">{Math.round((bd.skill_fit || 0.8) * 100)}%</span>
+                        <span className="font-semibold text-camp-ink">{Math.round((bd.skill_fit || 0.8) * 100)}%</span>
                       </div>
-                      <div className="flex justify-between text-monday-slate">
+                      <div className="flex justify-between text-camp-slate">
                         <span>Availability Match:</span>
-                        <span className="font-bold text-monday-forest">100% (No Conflict)</span>
+                        <span className="font-semibold text-camp-pulse">100% (No Conflict)</span>
                       </div>
-                      <div className="flex justify-between text-monday-slate">
+                      <div className="flex justify-between text-camp-slate">
                         <span>Workload Fairness Penalty:</span>
-                        <span className="font-bold text-monday-violet">-{Math.round((bd.fairness_penalty || 0.1) * 100)}%</span>
+                        <span className="font-semibold text-camp-ember">-{Math.round((bd.fairness_penalty || 0.1) * 100)}%</span>
                       </div>
-                      <div className="flex justify-between text-monday-slate">
+                      <div className="flex justify-between text-camp-slate">
                         <span>Prior Experience Weight:</span>
-                        <span className="font-bold text-monday-ink">+{Math.round((bd.experience_score || 0.5) * 100)}%</span>
+                        <span className="font-semibold text-camp-ink">+{Math.round((bd.experience_score || 0.5) * 100)}%</span>
                       </div>
                     </div>
 
-                    <div className="p-3 bg-monday-periwinkle/60 rounded-xl border border-monday-mist text-xs text-monday-ink italic leading-relaxed">
+                    <div className="p-3 bg-camp-cream/55 rounded-lg text-xs text-camp-ember italic leading-relaxed">
                       "{asg.explanation}"
                     </div>
                   </div>
@@ -366,10 +367,10 @@ export default function CoordinatorView({ currentUser }) {
             </div>
 
             {(!matchResults || matchResults.assignments?.length === 0) && (
-              <div className="card-monday border-dashed text-center space-y-3 py-10">
-                <Cpu className="w-8 h-8 text-monday-iron mx-auto" aria-hidden="true" />
-                <div className="text-sm font-bold text-monday-ink">No proposed assignments in review</div>
-                <p className="text-xs text-monday-slate max-w-sm mx-auto">
+              <div className="card-camp border border-camp-linen text-center space-y-3 py-12">
+                <Cpu className="w-8 h-8 text-camp-ash mx-auto" aria-hidden="true" />
+                <div className="text-base font-semibold text-camp-ink">No proposed assignments in review</div>
+                <p className="text-sm text-camp-slate max-w-sm mx-auto">
                   Click "Run Optimization Solver" above to execute constraint programming across applicant pool.
                 </p>
               </div>
@@ -382,57 +383,57 @@ export default function CoordinatorView({ currentUser }) {
       {activeTab === 'operations' && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-            <div className="bg-monday-periwinkle/70 rounded-3xl border border-monday-mist p-6 shadow-monday card-interactive">
-              <span className="text-xs font-bold text-monday-slate uppercase">Target Capacity</span>
-              <div className="font-display text-3xl font-semibold text-monday-ink mt-1.5">{liveRoster?.metrics?.total_capacity_target || 5}</div>
-              <span className="text-xs text-monday-slate">Total roster slots</span>
+            <div className="card-camp border border-camp-linen card-interactive">
+              <span className="text-xs font-medium text-camp-slate uppercase">Target Capacity</span>
+              <div className="text-3xl font-semibold text-camp-ink mt-1.5">{liveRoster?.metrics?.total_capacity_target || 5}</div>
+              <span className="text-xs text-camp-slate">Total roster slots</span>
             </div>
-            <div className="bg-monday-mint/70 rounded-3xl border border-monday-mist p-6 shadow-monday card-interactive">
-              <span className="text-xs font-bold text-monday-forest uppercase">Checked In Live</span>
-              <div className="font-display text-3xl font-semibold text-monday-ink mt-1.5">{liveRoster?.metrics?.checked_in_count || 0}</div>
-              <span className="text-xs text-monday-forest">Volunteers present on-site</span>
+            <div className="card-camp border border-camp-linen card-interactive">
+              <span className="text-xs font-medium text-camp-slate uppercase">Checked In Live</span>
+              <div className="text-3xl font-semibold text-camp-pulse mt-1.5">{liveRoster?.metrics?.checked_in_count || 0}</div>
+              <span className="text-xs text-camp-slate">Volunteers present on-site</span>
             </div>
-            <div className="bg-monday-peony/70 rounded-3xl border border-monday-mist p-6 shadow-monday card-interactive">
-              <span className="text-xs font-bold text-monday-ink uppercase">No-Shows Detected</span>
-              <div className="font-display text-3xl font-semibold text-monday-ink mt-1.5">{liveRoster?.metrics?.no_show_count || 0}</div>
-              <span className="text-xs text-monday-slate">Shortage backfilled</span>
+            <div className="card-camp border border-camp-linen card-interactive">
+              <span className="text-xs font-medium text-camp-slate uppercase">No-Shows Detected</span>
+              <div className="text-3xl font-semibold text-camp-alert mt-1.5">{liveRoster?.metrics?.no_show_count || 0}</div>
+              <span className="text-xs text-camp-slate">Shortage backfilled</span>
             </div>
-            <div className="bg-monday-sky/70 rounded-3xl border border-monday-mist p-6 shadow-monday card-interactive">
-              <span className="text-xs font-bold text-monday-ink uppercase">Fulfillment</span>
-              <div className="font-display text-3xl font-semibold text-monday-ink mt-1.5">
+            <div className="card-camp border border-camp-linen card-interactive">
+              <span className="text-xs font-medium text-camp-slate uppercase">Fulfillment</span>
+              <div className="text-3xl font-semibold text-camp-orange mt-1.5">
                 {Math.round((liveRoster?.metrics?.completion_ratio || 0) * 100)}%
               </div>
-              <span className="text-xs text-monday-slate">Live operational staffing</span>
+              <span className="text-xs text-camp-slate">Live operational staffing</span>
             </div>
           </div>
 
           {standbys.length > 0 && (
-            <div className="bg-monday-lavender/70 border border-monday-cotton rounded-3xl p-6 space-y-3 shadow-monday">
+            <div className="bg-camp-cream/75 border border-camp-orange/30 rounded-xl p-6 space-y-3 shadow-camp-sm">
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2 text-monday-ink font-bold text-sm">
-                  <AlertCircle className="w-5 h-5 text-monday-violet" aria-hidden="true" />
+                <div className="flex items-center space-x-2 text-camp-ember font-semibold text-sm">
+                  <AlertCircle className="w-5 h-5 text-camp-orange" aria-hidden="true" />
                   <span>Immediate Standby Reallocation Queue</span>
                 </div>
-                <button type="button" onClick={() => setStandbys([])} className="text-xs font-bold text-monday-violet hover:underline">
+                <button type="button" onClick={() => setStandbys([])} className="text-xs font-semibold text-camp-ember hover:underline">
                   Dismiss
                 </button>
               </div>
-              <p className="text-xs text-monday-slate">
+              <p className="text-sm text-camp-stone">
                 Top eligible alternatives identified based on availability on campus, required skills, and fairness scores:
               </p>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {standbys.map((sb, idx) => (
-                  <div key={idx} className="bg-monday-snow p-4 rounded-2xl border border-monday-mist space-y-2">
+                  <div key={idx} className="bg-camp-paper p-4 rounded-xl border border-camp-linen space-y-2.5 shadow-camp-chip">
                     <div className="flex justify-between items-start">
                       <div>
-                        <div className="font-bold text-xs text-monday-ink">{sb.volunteer_name}</div>
-                        <div className="text-[11px] text-monday-slate">Reg: {sb.reg_no} • {sb.phone}</div>
+                        <div className="font-semibold text-sm text-camp-ink">{sb.volunteer_name}</div>
+                        <div className="text-xs text-camp-slate">Reg: {sb.reg_no} • {sb.phone}</div>
                       </div>
-                      <span className="pill-status bg-monday-mint text-monday-ink font-bold">{Math.round(sb.score * 100)}% Fit</span>
+                      <span className="pill-camp bg-camp-pulse text-white">{Math.round(sb.score * 100)}% Fit</span>
                     </div>
-                    <div className="text-[11px] text-monday-slate italic">"{sb.explanation}"</div>
-                    <button type="button" onClick={() => handleCommitReallocation(sb.volunteer_id)} className="btn-primary w-full !py-1.5 !text-xs">
+                    <div className="text-xs text-camp-slate italic">"{sb.explanation}"</div>
+                    <button type="button" onClick={() => handleCommitReallocation(sb.volunteer_id)} className="btn-primary w-full !py-2 !text-xs">
                       Dispatch & Reassign Shift
                     </button>
                   </div>
@@ -443,70 +444,70 @@ export default function CoordinatorView({ currentUser }) {
 
           <div className="space-y-4">
             <div className="flex flex-wrap justify-between items-center gap-2">
-              <h3 className="text-sm font-bold text-monday-ink">Live Shift Rosters & Attendance</h3>
+              <h3 className="text-[20px] font-semibold text-camp-ink">Live Shift Rosters & Attendance</h3>
               <a
                 href={`/api/v1/duty/events/${selectedEventId}/duty-leave/csv`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-secondary !px-4 !py-1.5 !text-xs"
               >
-                <Download className="w-3.5 h-3.5 text-monday-violet" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-camp-orange" aria-hidden="true" />
                 <span>Export LPU DL Manifest (CSV)</span>
               </a>
             </div>
 
             <div className="space-y-4">
               {liveRoster?.shifts?.map(shift => (
-                <div key={shift.id} className="card-monday space-y-3">
-                  <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 pb-3 border-b border-monday-pebble">
+                <div key={shift.id} className="card-camp border border-camp-linen space-y-3">
+                  <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 pb-3 border-b border-camp-linen">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-sm text-monday-ink">{shift.title}</span>
-                        <span className="pill-status bg-monday-wash text-monday-violet">{shift.role_title}</span>
+                        <span className="font-semibold text-base text-camp-ink">{shift.title}</span>
+                        <span className="pill-camp bg-camp-cream text-camp-ember">{shift.role_title}</span>
                       </div>
-                      <div className="text-xs text-monday-slate mt-1 flex flex-wrap items-center gap-2">
+                      <div className="text-xs text-camp-slate mt-1 flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-monday-violet" aria-hidden="true" />
+                          <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
                           {shift.reporting_location}
                         </span>
                         <span aria-hidden="true">•</span>
                         <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-monday-forest" aria-hidden="true" />
+                          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                           {formatTime(shift.start_time)} - {formatTime(shift.end_time)}
                         </span>
                       </div>
                     </div>
-                    <div className="text-xs font-bold text-monday-slate">
-                      Capacity: <span className="text-monday-violet">{shift.assigned_count} / {shift.capacity}</span>
+                    <div className="text-xs font-semibold text-camp-slate">
+                      Capacity: <span className="text-camp-orange">{shift.assigned_count} / {shift.capacity}</span>
                     </div>
                   </div>
 
-                  <div className="divide-y divide-monday-pebble">
+                  <div className="divide-y divide-camp-linen">
                     {shift.assignments?.map(asg => (
-                      <div key={asg.id} className="py-3 flex flex-col sm:flex-row justify-between sm:items-center gap-2 text-xs">
+                      <div key={asg.id} className="py-3 flex flex-col sm:flex-row justify-between sm:items-center gap-2 text-sm">
                         <div>
-                          <div className="font-bold text-monday-ink flex flex-wrap items-center gap-2">
+                          <div className="font-semibold text-camp-ink flex flex-wrap items-center gap-2">
                             <span>{asg.volunteer_name}</span>
-                            <span className="font-mono text-monday-slate font-normal">({asg.reg_no})</span>
-                            <span className={`pill-status ${
-                              asg.status === 'CHECKED_IN' ? 'bg-monday-mint text-monday-ink' :
-                              asg.status === 'CHECKED_OUT' ? 'bg-monday-sky text-monday-ink' :
-                              asg.status === 'NO_SHOW' ? 'bg-monday-peony text-monday-ink' : 'bg-monday-cloud text-monday-ink'
+                            <span className="font-mono text-xs text-camp-slate font-normal">({asg.reg_no})</span>
+                            <span className={`pill-camp ${
+                              asg.status === 'CHECKED_IN' ? 'bg-camp-pulse text-white' :
+                              asg.status === 'CHECKED_OUT' ? 'bg-camp-ink text-camp-inkText' :
+                              asg.status === 'NO_SHOW' ? 'bg-camp-alert text-white' : 'bg-camp-fog text-camp-ink'
                             }`}>
                               {asg.status}
                             </span>
                           </div>
-                          <div className="text-monday-slate text-[11px] mt-0.5">{asg.phone}</div>
+                          <div className="text-camp-slate text-xs mt-0.5">{asg.phone}</div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
                           {asg.status !== 'CHECKED_IN' && asg.status !== 'CHECKED_OUT' && (
-                            <button type="button" onClick={() => handleCheckIn(asg.id)} className="btn-primary !px-3.5 !py-1 !text-[11px]">
+                            <button type="button" onClick={() => handleCheckIn(asg.id)} className="btn-primary !px-3.5 !py-1.5 !text-xs">
                               Check In
                             </button>
                           )}
                           {asg.status === 'CHECKED_IN' && (
-                            <button type="button" onClick={() => handleCheckOut(asg.id)} className="px-3.5 py-1 rounded-full bg-monday-successBtn text-white font-medium text-[11px] transition">
+                            <button type="button" onClick={() => handleCheckOut(asg.id)} className="px-3.5 py-1.5 rounded-full bg-camp-pulse text-white font-medium text-xs transition hover:opacity-90">
                               Check Out
                             </button>
                           )}
@@ -514,7 +515,7 @@ export default function CoordinatorView({ currentUser }) {
                             <button
                               type="button"
                               onClick={() => handleMarkNoShow(asg.id, shift.id)}
-                              className="px-3.5 py-1 rounded-full bg-monday-peony text-monday-ink hover:opacity-85 font-medium text-[11px] transition"
+                              className="px-3.5 py-1.5 rounded-full bg-camp-alert/15 text-camp-alert hover:bg-camp-alert/25 font-medium text-xs transition"
                             >
                               Mark No-Show
                             </button>
@@ -525,7 +526,7 @@ export default function CoordinatorView({ currentUser }) {
                               setVerifyTargetAsgId(asg.id);
                               setVerifyHours('5.0');
                             }}
-                            className="btn-secondary !px-3.5 !py-1 !text-[11px]"
+                            className="btn-secondary !px-3.5 !py-1.5 !text-xs"
                           >
                             Verify Duty
                           </button>
@@ -542,58 +543,58 @@ export default function CoordinatorView({ currentUser }) {
 
       {/* TAB 3: APPLICANT SCREENING */}
       {activeTab === 'recruitment' && (
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
+        <div className="space-y-5">
+          <div className="flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h3 className="text-sm font-bold text-monday-ink">Volunteer Recruitment Pipeline</h3>
-              <p className="text-xs text-monday-slate">Screen applications, schedule interviews, and record rubric evaluations</p>
+              <h3 className="text-[20px] font-semibold text-camp-ink">Volunteer Recruitment Pipeline</h3>
+              <p className="text-sm text-camp-slate">Screen applications, schedule interviews, and record rubric evaluations</p>
             </div>
-            <span className="pill-status bg-monday-wash text-monday-violet font-bold">{applications.length} Candidates Applied</span>
+            <span className="pill-camp bg-camp-cream text-camp-ember font-semibold">{applications.length} Candidates Applied</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {applications.map(app => (
-              <div key={app.id} className="card-monday space-y-3">
+              <div key={app.id} className="card-camp card-interactive border border-camp-linen space-y-3.5">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h4 className="font-bold text-monday-ink text-sm">{app.volunteer?.name}</h4>
-                    <div className="text-xs text-monday-slate font-mono">Reg No: {app.volunteer?.reg_no} • Year {app.volunteer?.year}</div>
+                    <h4 className="font-semibold text-camp-ink text-base">{app.volunteer?.name}</h4>
+                    <div className="text-xs text-camp-slate font-mono">Reg No: {app.volunteer?.reg_no} • Year {app.volunteer?.year}</div>
                   </div>
-                  <span className={`pill-status ${
-                    app.status === 'CONFIRMED' || app.status === 'OFFERED' ? 'bg-monday-mint text-monday-ink' :
-                    app.status === 'INTERVIEW_SCHEDULED' ? 'bg-monday-lavender text-monday-ink' : 'bg-monday-sky text-monday-ink'
+                  <span className={`pill-camp ${
+                    app.status === 'CONFIRMED' || app.status === 'OFFERED' ? 'bg-camp-pulse text-white' :
+                    app.status === 'INTERVIEW_SCHEDULED' ? 'bg-camp-orange text-white' : 'bg-camp-cream text-camp-ember'
                   }`}>
                     {app.status}
                   </span>
                 </div>
 
-                <div className="text-xs text-monday-ink bg-monday-cloud p-3 rounded-[6px] border border-monday-pebble">
-                  <div className="text-[10px] font-bold text-monday-slate uppercase mb-1">Applicant Statement</div>
+                <div className="text-sm text-camp-ink bg-camp-fog p-3.5 rounded-lg">
+                  <div className="text-[11px] font-medium text-camp-slate uppercase mb-1">Applicant Statement</div>
                   "{app.statement || 'Eager to volunteer for this event.'}"
                 </div>
 
                 {app.ai_extracted_skills?.length > 0 && (
                   <div>
-                    <div className="text-[10px] font-bold text-monday-slate uppercase mb-1 flex items-center space-x-1">
-                      <CheckCircle2 className="w-3 h-3 text-monday-violet" aria-hidden="true" />
+                    <div className="text-[11px] font-medium text-camp-slate uppercase mb-1 flex items-center space-x-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-camp-pulse" aria-hidden="true" />
                       <span>Extracted Skills</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {app.ai_extracted_skills.map((sk, idx) => (
-                        <span key={idx} className="pill-status bg-monday-periwinkle text-monday-violet">{sk}</span>
+                        <span key={idx} className="pill-camp bg-camp-cream text-camp-ember">{sk}</span>
                       ))}
                     </div>
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-monday-pebble flex flex-wrap items-center gap-2">
+                <div className="pt-3 border-t border-camp-linen flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setActiveAppForInterview(app);
                       setShowInterviewModal(true);
                     }}
-                    className="btn-secondary !px-3.5 !py-1 !text-xs"
+                    className="btn-secondary !px-3.5 !py-1.5 !text-xs"
                   >
                     Schedule Interview
                   </button>
@@ -604,7 +605,7 @@ export default function CoordinatorView({ currentUser }) {
                       setActiveAppForInterview(app);
                       setShowEvalModal(true);
                     }}
-                    className="btn-secondary !px-3.5 !py-1 !text-xs !border-monday-violet !text-monday-violet"
+                    className="btn-secondary !px-3.5 !py-1.5 !text-xs"
                   >
                     Record Rubric Score
                   </button>
@@ -615,7 +616,7 @@ export default function CoordinatorView({ currentUser }) {
                       await api.updateApplicationStatus(app.id, 'CONFIRMED');
                       loadEventDetails(selectedEventId);
                     }}
-                    className="btn-primary !px-3.5 !py-1 !text-xs"
+                    className="btn-primary !px-3.5 !py-1.5 !text-xs"
                   >
                     Select
                   </button>
@@ -628,51 +629,51 @@ export default function CoordinatorView({ currentUser }) {
 
       {/* TAB 4: ROLES & SHIFTS */}
       {activeTab === 'structure' && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div>
-            <h3 className="text-sm font-bold text-monday-ink">Event Roles & Shift Architectures</h3>
-            <p className="text-xs text-monday-slate">Configure staffing capacities, mandatory skill thresholds and priorities</p>
+            <h3 className="text-[20px] font-semibold text-camp-ink">Event Roles & Shift Architectures</h3>
+            <p className="text-sm text-camp-slate">Configure staffing capacities, mandatory skill thresholds and priorities</p>
           </div>
 
           <div className="space-y-4">
             {selectedEvent?.roles?.map(role => (
-              <div key={role.id} className="card-monday space-y-3">
+              <div key={role.id} className="card-camp border border-camp-linen space-y-3.5">
                 <div className="flex justify-between items-start gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="font-bold text-monday-ink text-base">{role.title}</h4>
-                      <span className={`pill-status uppercase ${
-                        role.priority === 'CRITICAL' ? 'bg-monday-peony text-monday-ink' :
-                        role.priority === 'HIGH' ? 'bg-monday-lavender text-monday-ink' : 'bg-monday-cloud text-monday-slate'
+                      <h4 className="font-semibold text-camp-ink text-[18px]">{role.title}</h4>
+                      <span className={`pill-camp uppercase ${
+                        role.priority === 'CRITICAL' ? 'bg-camp-alert text-white' :
+                        role.priority === 'HIGH' ? 'bg-camp-orange text-white' : 'bg-camp-fog text-camp-slate'
                       }`}>
                         Priority: {role.priority}
                       </span>
                     </div>
-                    <p className="text-xs text-monday-slate mt-1">{role.description}</p>
+                    <p className="text-sm text-camp-slate mt-1">{role.description}</p>
                   </div>
-                  <div className="text-xs font-bold text-monday-slate shrink-0">
-                    Capacity: <span className="text-monday-violet">{role.capacity} Volunteers</span>
+                  <div className="text-sm font-semibold text-camp-slate shrink-0">
+                    Capacity: <span className="text-camp-orange">{role.capacity} Volunteers</span>
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-[10px] font-bold text-monday-slate uppercase mb-1">Required Skills</div>
+                  <div className="text-[11px] font-medium text-camp-slate uppercase mb-1.5">Required Skills</div>
                   <div className="flex flex-wrap gap-1.5">
                     {role.required_skills?.map(rs => (
-                      <span key={rs.id} className="pill-status bg-monday-periwinkle text-monday-ink">
+                      <span key={rs.id} className="pill-camp bg-camp-cream text-camp-ember">
                         {rs.skill?.name || 'Skill'} (Min Prof: {rs.min_proficiency}/5) {rs.is_mandatory && '• Mandatory'}
                       </span>
                     ))}
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-monday-pebble">
-                  <div className="text-[10px] font-bold text-monday-slate uppercase mb-1.5">Rostered Shifts</div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="pt-3 border-t border-camp-linen">
+                  <div className="text-[11px] font-medium text-camp-slate uppercase mb-2">Rostered Shifts</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {role.shifts?.map(s => (
-                      <div key={s.id} className="p-3 rounded-[6px] bg-monday-cloud border border-monday-pebble text-xs">
-                        <div className="font-bold text-monday-ink">{s.title}</div>
-                        <div className="text-monday-slate text-[11px] mt-0.5">
+                      <div key={s.id} className="p-3.5 rounded-lg bg-camp-fog text-sm">
+                        <div className="font-semibold text-camp-ink">{s.title}</div>
+                        <div className="text-camp-slate text-xs mt-0.5">
                           {formatTime(s.start_time)} - {formatTime(s.end_time)}
                         </div>
                       </div>
@@ -685,33 +686,33 @@ export default function CoordinatorView({ currentUser }) {
         </div>
       )}
 
-      {/* TAB 5: AI PLANNER & RISK */}
+      {/* TAB 5: WORKFORCE PLANNER & RISK */}
       {activeTab === 'ai' && (
         <div className="space-y-6">
-          <div className="card-monday space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-monday-pebble">
+          <div className="card-camp border border-camp-linen space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-camp-linen">
               <div className="flex items-center space-x-2">
-                <AlertTriangle className="w-5 h-5 text-monday-violet" aria-hidden="true" />
-                <h3 className="font-bold text-sm text-monday-ink">Workforce Risk Radar (Predictive Deficit Model)</h3>
+                <AlertTriangle className="w-5 h-5 text-camp-orange" aria-hidden="true" />
+                <h3 className="font-semibold text-[18px] text-camp-ink">Workforce Risk Radar (Predictive Deficit Model)</h3>
               </div>
-              <span className={`pill-status ${
-                aiRisk?.level === 'HIGH' ? 'bg-monday-peony text-monday-ink' :
-                aiRisk?.level === 'MEDIUM' ? 'bg-monday-lavender text-monday-ink' : 'bg-monday-mint text-monday-ink'
+              <span className={`pill-camp ${
+                aiRisk?.level === 'HIGH' ? 'bg-camp-alert text-white' :
+                aiRisk?.level === 'MEDIUM' ? 'bg-camp-orange text-white' : 'bg-camp-pulse text-white'
               }`}>
                 Risk Level: {aiRisk?.level || 'LOW'} ({Math.round((aiRisk?.risk_score || 0.15) * 100)}%)
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="font-bold text-monday-ink">Risk Assessment Factors:</span>
-                <ul className="list-disc list-inside mt-1 space-y-1 text-monday-slate">
+                <span className="font-semibold text-camp-ink">Risk Assessment Factors:</span>
+                <ul className="list-disc list-inside mt-1.5 space-y-1 text-camp-slate">
                   {aiRisk?.reasons?.map((r, idx) => <li key={idx}>{r}</li>)}
                 </ul>
               </div>
-              <div className="bg-monday-periwinkle/60 p-3.5 rounded-2xl border border-monday-mist">
-                <span className="font-bold text-monday-ink">Mitigation Strategy:</span>
-                <p className="text-monday-slate mt-1">
+              <div className="bg-camp-fog p-4 rounded-xl">
+                <span className="font-semibold text-camp-ink">Mitigation Strategy:</span>
+                <p className="text-camp-slate mt-1">
                   Ensure standby candidate buffer is active for high-priority audio and registration shifts to prevent single-point-of-failure bottlenecks.
                 </p>
               </div>
@@ -719,14 +720,11 @@ export default function CoordinatorView({ currentUser }) {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-5 bg-monday-violet rounded-3xl p-6 text-white flex flex-col justify-between space-y-4">
+            <div className="lg:col-span-5 bg-camp-fog rounded-xl border border-camp-linen p-6 flex flex-col justify-between space-y-4">
               <div className="space-y-2">
-                <div className="flex items-center space-x-2 text-white/80 text-xs font-bold uppercase tracking-wider">
-                  <Sparkles className="w-4 h-4" aria-hidden="true" />
-                  <span>Workforce Planner</span>
-                </div>
-                <h3 className="text-xl font-light">Generate Recommended Structure</h3>
-                <p className="text-xs text-white/85">
+                <span className="pill-camp bg-camp-orange text-white">Workforce Planner</span>
+                <h3 className="text-[22px] font-semibold tracking-[-0.37px] text-camp-ink">Generate Recommended Structure</h3>
+                <p className="text-sm text-camp-slate">
                   Synthesize role capacities, priority levels, and shift templates tailored to your event attendance scale.
                 </p>
               </div>
@@ -735,24 +733,24 @@ export default function CoordinatorView({ currentUser }) {
                 type="button"
                 onClick={handleRunAIPlanner}
                 disabled={aiLoading}
-                className="inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-full bg-white text-monday-violet hover:bg-monday-periwinkle font-bold text-xs transition"
+                className="btn-primary w-full sm:w-auto"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${aiLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <RefreshCw className={`w-4 h-4 ${aiLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>{aiLoading ? 'Synthesizing...' : 'Generate Recommended Structure'}</span>
               </button>
             </div>
 
-            <div className="lg:col-span-7 card-monday space-y-3">
-              <h4 className="font-bold text-sm text-monday-ink">Recommended Plan Output</h4>
+            <div className="lg:col-span-7 card-camp border border-camp-linen space-y-3">
+              <h4 className="font-semibold text-[18px] text-camp-ink">Recommended Plan Output</h4>
               {aiPlan ? (
                 <div className="space-y-3">
-                  <div className="text-xs text-monday-slate italic">{aiPlan.rationale}</div>
+                  <div className="text-sm text-camp-slate italic">{aiPlan.rationale}</div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {aiPlan.roles?.map((role, idx) => (
-                      <div key={idx} className="p-3.5 rounded-2xl bg-monday-aqua/50 border border-monday-mist text-xs space-y-2">
-                        <div className="font-bold text-monday-ink">{role.title}</div>
-                        <p className="text-monday-slate text-[11px]">{role.description}</p>
-                        <div className="text-monday-violet font-bold text-[11px]">
+                      <div key={idx} className="p-4 rounded-xl bg-camp-fog space-y-2 text-sm">
+                        <div className="font-semibold text-camp-ink">{role.title}</div>
+                        <p className="text-camp-slate text-xs">{role.description}</p>
+                        <div className="text-camp-ember font-semibold text-xs">
                           Capacity: {role.capacity} • {role.priority}
                         </div>
                       </div>
@@ -760,7 +758,7 @@ export default function CoordinatorView({ currentUser }) {
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-monday-slate py-6">
+                <p className="text-sm text-camp-slate py-6">
                   Click "Generate Recommended Structure" to preview suggested roles and shift allocations.
                 </p>
               )}
@@ -776,8 +774,8 @@ export default function CoordinatorView({ currentUser }) {
 
       {showInterviewModal && (
         <Modal onClose={() => setShowInterviewModal(false)} titleId="coord-intv-title">
-          <h3 id="coord-intv-title" className="text-base font-bold text-monday-ink">Schedule Candidate Interview</h3>
-          <p className="text-xs text-monday-slate">Applicant: {activeAppForInterview?.volunteer?.name}</p>
+          <h3 id="coord-intv-title" className="text-xl font-semibold text-camp-ink">Schedule Candidate Interview</h3>
+          <p className="text-sm text-camp-slate">Applicant: {activeAppForInterview?.volunteer?.name}</p>
 
           <form
             onSubmit={async (e) => {
@@ -787,35 +785,35 @@ export default function CoordinatorView({ currentUser }) {
               setFeedback({ type: 'success', message: 'Interview scheduled.' });
               loadEventDetails(selectedEventId);
             }}
-            className="space-y-3 text-xs"
+            className="space-y-3.5 text-sm"
           >
             <div>
-              <label htmlFor="coord-intv-time" className="font-medium text-monday-ink block mb-1">Interview Date & Time</label>
+              <label htmlFor="coord-intv-time" className="font-medium text-camp-ink block mb-1">Interview Date & Time</label>
               <input
                 id="coord-intv-time"
                 type="datetime-local"
                 required
                 value={interviewForm.scheduled_at}
                 onChange={e => setInterviewForm({ ...interviewForm, scheduled_at: e.target.value })}
-                className="input-monday"
+                className="input-camp"
               />
             </div>
             <div>
-              <label htmlFor="coord-intv-loc" className="font-medium text-monday-ink block mb-1">Location / Venue</label>
+              <label htmlFor="coord-intv-loc" className="font-medium text-camp-ink block mb-1">Location / Venue</label>
               <input
                 id="coord-intv-loc"
                 type="text"
                 value={interviewForm.location_or_link}
                 onChange={e => setInterviewForm({ ...interviewForm, location_or_link: e.target.value })}
-                className="input-monday"
+                className="input-camp"
               />
             </div>
 
             <div className="flex justify-end space-x-2 pt-2">
-              <button type="button" onClick={() => setShowInterviewModal(false)} className="btn-secondary !px-4 !py-1.5 !text-xs">
+              <button type="button" onClick={() => setShowInterviewModal(false)} className="btn-secondary">
                 Cancel
               </button>
-              <button type="submit" className="btn-primary !px-5 !py-1.5 !text-xs">Schedule</button>
+              <button type="submit" className="btn-primary">Schedule</button>
             </div>
           </form>
         </Modal>
@@ -838,11 +836,11 @@ export default function CoordinatorView({ currentUser }) {
 
       {verifyTargetAsgId && (
         <Modal onClose={() => setVerifyTargetAsgId(null)} titleId="verify-duty-title">
-          <h3 id="verify-duty-title" className="text-base font-bold text-monday-ink">Verify Shift Duty Hours</h3>
-          <p className="text-xs text-monday-slate">Generates a tamper-evident SHA-256 Duty Leave record.</p>
-          <form onSubmit={handleVerifyDutySubmit} className="space-y-3 text-xs">
+          <h3 id="verify-duty-title" className="text-xl font-semibold text-camp-ink">Verify Shift Duty Hours</h3>
+          <p className="text-sm text-camp-slate">Generates a tamper-evident SHA-256 Duty Leave record.</p>
+          <form onSubmit={handleVerifyDutySubmit} className="space-y-3.5 text-sm">
             <div>
-              <label htmlFor="verify-hours-input" className="font-medium text-monday-ink block mb-1">Verified Hours *</label>
+              <label htmlFor="verify-hours-input" className="font-medium text-camp-ink block mb-1">Verified Hours *</label>
               <input
                 id="verify-hours-input"
                 type="number"
@@ -851,14 +849,14 @@ export default function CoordinatorView({ currentUser }) {
                 required
                 value={verifyHours}
                 onChange={e => setVerifyHours(e.target.value)}
-                className="input-monday"
+                className="input-camp"
               />
             </div>
             <div className="flex justify-end space-x-2 pt-2">
-              <button type="button" onClick={() => setVerifyTargetAsgId(null)} className="btn-secondary !px-4 !py-1.5 !text-xs">
+              <button type="button" onClick={() => setVerifyTargetAsgId(null)} className="btn-secondary">
                 Cancel
               </button>
-              <button type="submit" className="btn-primary !px-5 !py-1.5 !text-xs">Confirm & Seal</button>
+              <button type="submit" className="btn-primary">Confirm & Seal</button>
             </div>
           </form>
         </Modal>

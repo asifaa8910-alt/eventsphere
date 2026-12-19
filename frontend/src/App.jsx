@@ -18,10 +18,8 @@ const ROLE_DISPLAY = {
 
 const PageLoader = ({ label = 'Loading workspace...' }) => (
   <div className="flex flex-col items-center justify-center min-h-[360px] space-y-3" role="status" aria-live="polite">
-    <div className="animate-spin rounded-full h-9 w-9 p-0.5 prism-mark" aria-hidden="true">
-      <div className="h-full w-full rounded-full bg-monday-cloud"></div>
-    </div>
-    <p className="text-xs text-monday-slate font-medium">{label}</p>
+    <div className="animate-spin rounded-full h-8 w-8 border-2 border-camp-linen border-t-camp-orange" aria-hidden="true"></div>
+    <p className="text-xs text-camp-slate font-medium">{label}</p>
   </div>
 );
 
@@ -70,7 +68,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-monday-cloud text-monday-ink flex flex-col font-sans overflow-x-hidden">
+    <div className="min-h-screen bg-camp-parchment text-camp-ink flex flex-col font-sans overflow-x-hidden">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 btn-primary !text-xs"
@@ -106,20 +104,20 @@ export default function App() {
               />
             ) : (
               <div className="space-y-8 animate-fade-up">
-                <div className="flex flex-wrap items-center justify-between gap-4 bg-monday-snow px-6 py-4 rounded-3xl border border-monday-mist text-xs shadow-monday">
+                <div className="flex flex-wrap items-center justify-between gap-4 card-camp !py-3.5 !px-5 text-sm">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-medium text-monday-slate">Signed in as:</span>
-                    <span className="pill-status bg-monday-wash text-monday-violet font-bold">
+                    <span className="font-medium text-camp-slate">Signed in as</span>
+                    <span className="pill-camp bg-camp-cream text-camp-ember font-semibold">
                       {ROLE_DISPLAY[currentUser.role] || currentUser.role}
                     </span>
-                    <span className="text-monday-fog hidden sm:inline" aria-hidden="true">•</span>
-                    <span className="text-monday-ink font-medium hidden sm:inline">{currentUser.full_name} ({currentUser.email})</span>
+                    <span className="text-camp-ash hidden sm:inline" aria-hidden="true">•</span>
+                    <span className="text-camp-ink font-medium hidden sm:inline">{currentUser.full_name} ({currentUser.email})</span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <button onClick={() => setViewMode('LOGIN')} className="btn-secondary !px-4 !py-1.5 !text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <button onClick={() => setViewMode('LOGIN')} className="btn-secondary !px-3.5 !py-1.5 !text-xs">
                       Switch Role
                     </button>
-                    <button onClick={() => setViewMode('HOME')} className="px-3 py-1.5 rounded-full text-monday-violet hover:underline font-medium whitespace-nowrap">
+                    <button onClick={() => setViewMode('HOME')} className="btn-secondary !px-3.5 !py-1.5 !text-xs !text-camp-ink">
                       ← Campus Home
                     </button>
                   </div>
@@ -135,16 +133,16 @@ export default function App() {
         )}
       </main>
 
-      <footer className="bg-monday-snow border-t border-monday-mist mt-16">
-        <div className="prism-divider w-full opacity-75" aria-hidden="true"></div>
-        <div className="w-full px-4 sm:px-8 lg:px-12 py-6 flex flex-col sm:flex-row justify-between items-center text-xs text-monday-slate gap-3">
+      <footer className="bg-camp-paper border-t border-camp-linen mt-16">
+        <div className="w-full px-4 sm:px-8 lg:px-12 py-6 flex flex-col sm:flex-row justify-between items-center text-xs text-camp-slate gap-3">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-            <span className="font-display font-bold text-monday-ink text-sm tracking-tight">EventSphere</span>
+            <span className="inline-flex h-6 w-6 rounded-md bg-camp-orange text-white items-center justify-center font-semibold text-xs" aria-hidden="true">E</span>
+            <span className="font-semibold text-camp-ink text-sm tracking-tight">EventSphere</span>
             <span aria-hidden="true">•</span>
             <span>Lovely Professional University (LPU) Pilot</span>
-            <span className="pill-status bg-monday-cloud text-monday-slate border border-monday-pebble">v1.0.0</span>
+            <span className="pill-camp bg-camp-fog text-camp-slate">v1.0.0</span>
           </div>
-          <div className="text-monday-iron text-center sm:text-right">
+          <div className="text-camp-ash text-center sm:text-right">
             OR-Tools CP-SAT Optimization • SHA-256 Verifiable Duty Records
           </div>
         </div>

@@ -6,9 +6,9 @@ export const ROLE_LABELS = {
 };
 
 export const getEventStatusClass = (status) => {
-  if (status === 'STAFFING_FINALIZED' || status === 'COMPLETED') return 'bg-monday-mint text-monday-ink';
-  if (status === 'RECRUITMENT_OPEN') return 'bg-monday-sky text-monday-ink';
-  return 'bg-monday-wash text-monday-ink';
+  if (status === 'STAFFING_FINALIZED' || status === 'COMPLETED') return 'bg-camp-pulse text-white';
+  if (status === 'RECRUITMENT_OPEN') return 'bg-camp-orange text-white';
+  return 'bg-camp-cream text-camp-ember';
 };
 
 export const formatTime = (iso) =>
