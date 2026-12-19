@@ -48,6 +48,18 @@ router.get('/duty-records/:id/slip.pdf', async (req, res) => {
   }
 });
 
+// Download Digital Participation Certificate PDF
+router.get('/certificates/:id/certificate.pdf', async (req, res) => {
+  try {
+    const pdfBuffer = await dutyService.generateCertificatePDF(req.params.id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="LPU_Certificate_${req.params.id}.pdf"`);
+    res.send(pdfBuffer);
+  } catch (err) {
+    sendError(res, 404, err.message);
+  }
+});
+
 // Verify cryptographic hash integrity (Public verification route)
 router.get('/verify-hash/:hash', (req, res) => {
   const duty = db.findOne('duty_records', d => d.verification_hash === req.params.hash);

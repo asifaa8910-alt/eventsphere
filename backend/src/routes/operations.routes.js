@@ -111,6 +111,74 @@ router.post('/assignments/:id/check-in', verifyToken, (req, res) => {
   res.json({ success: true, data: updatedAsg });
 });
 
+// QR Token Check-In (Accepts "EVS|<assignment_id>|<reg_no>", "LPU-<reg_no>", or assignment_id)
+router.post('/qr-checkin', verifyToken, (req, res) => {
+  const { qr_token, assignment_id, event_id } = req.body;
+  const rawToken = String(qr_token || '').trim();
+  let targetAssignment = assignment_id ? db.findOne('assignments', a => a.id === assignment_id) : null;
+
+  if (!targetAssignment && rawToken.startsWith('EVS|')) {
+    const parts = rawToken.split('|');
+    if (parts[1]) {
+      targetAssignment = db.findOne('assignments', a => a.id === parts[1]);
+    }
+  }
+
+  if (!targetAssignment && rawToken) {
+    const normalizedReg = rawToken.replace(/^LPU-/i, '').trim();
+    const vp = db.findOne('volunteer_profiles', p => p.reg_no === normalizedReg);
+    if (vp) {
+      const candidateAssignments = db.find('assignments', a => a.volunteer_profile_id === vp.id && a.status !== 'CANCELLED');
+      if (event_id) {
+        const eventRoleIds = new Set(db.find('event_roles', r => r.event_id === event_id).map(r => r.id));
+        const eventShiftIds = new Set(db.find('shifts', s => eventRoleIds.has(s.event_role_id)).map(s => s.id));
+        targetAssignment = candidateAssignments.find(a => eventShiftIds.has(a.shift_id)) || candidateAssignments[0];
+      } else {
+        targetAssignment = candidateAssignments[0];
+      }
+    } else {
+      targetAssignment = db.findOne('assignments', a => a.id === rawToken);
+    }
+  }
+
+  if (!targetAssignment) {
+    return sendError(res, 404, 'No matching volunteer shift assignment found for this QR code');
+  }
+
+  const updatedAsg = db.update('assignments', a => a.id === targetAssignment.id, { status: 'CHECKED_IN' }, false);
+  const now = new Date().toISOString();
+  const existingLog = db.findOne('attendance_logs', al => al.assignment_id === targetAssignment.id);
+
+  if (existingLog) {
+    db.update('attendance_logs', al => al.id === existingLog.id, {
+      check_in_time: now,
+      checkin_method: 'QR_SCAN',
+      verified_by: req.user.id
+    });
+  } else {
+    db.insert('attendance_logs', {
+      id: makeId('att'),
+      assignment_id: targetAssignment.id,
+      check_in_time: now,
+      check_out_time: null,
+      checkin_method: 'QR_SCAN',
+      verified_by: req.user.id
+    });
+  }
+
+  const vp = db.findOne('volunteer_profiles', p => p.id === targetAssignment.volunteer_profile_id);
+  const user = vp ? db.findOne('users', u => u.id === vp.user_id) : null;
+  logAudit(req.user.id, 'QR_CHECK_IN_VOLUNTEER', 'assignments', targetAssignment.id, {}, { qr_token: rawToken });
+  res.json({
+    success: true,
+    data: {
+      assignment: updatedAsg,
+      volunteer_name: user?.full_name || 'Student Volunteer',
+      reg_no: vp?.reg_no || ''
+    }
+  });
+});
+
 // Volunteer Check-Out
 router.post('/assignments/:id/check-out', verifyToken, (req, res) => {
   const updatedAsg = db.update('assignments', a => a.id === req.params.id, { status: 'CHECKED_OUT' }, false);

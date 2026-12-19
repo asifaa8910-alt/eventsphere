@@ -1,7 +1,7 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import db from '../db/db.js';
-import { generateToken, verifyToken } from '../middleware/auth.js';
+import { generateToken, verifyToken, logAudit } from '../middleware/auth.js';
 import { makeId, sanitizeUser, sendError } from '../utils/helpers.js';
 
 const router = express.Router();
@@ -15,7 +15,14 @@ router.post('/login', async (req, res) => {
 
   const user = await db.getUserByEmail(email);
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+    if (user) {
+      logAudit(user.id, 'LOGIN_FAILED', 'users', user.id, {}, { email });
+    }
     return sendError(res, 401, 'Invalid credentials');
+  }
+  if (user.is_active === false) {
+    logAudit(user.id, 'LOGIN_BLOCKED_SUSPENDED', 'users', user.id, {}, { email });
+    return sendError(res, 403, 'Account is suspended. Contact Super Admin.');
   }
 
   const profile = user.role === 'VOLUNTEER' ? await db.getVolunteerProfile(user.id) : null;

@@ -36,6 +36,13 @@ export const verifyToken = (req, res, next) => {
         error: { code: 'FORBIDDEN', message: 'Invalid or expired token' }
       });
     }
+    const dbUser = db.findOne('users', u => u.id === decoded.id);
+    if (dbUser && dbUser.is_active === false) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'ACCOUNT_SUSPENDED', message: 'Your account is suspended. Contact Super Admin.' }
+      });
+    }
     req.user = decoded;
     next();
   });

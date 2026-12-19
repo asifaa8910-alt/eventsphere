@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
   Calendar, Users, Cpu, CheckCircle2, Clock, AlertTriangle,
-  RefreshCw, Sparkles, Download, AlertCircle, Video, MapPin
+  RefreshCw, Sparkles, Download, AlertCircle, Video, MapPin, Plus,
+  Pencil, Trash2, QrCode, Megaphone, UserPlus, Wallet, MessageSquare
 } from 'lucide-react';
 import api from '../services/api.js';
 import InterviewsMeetingsPanel from './InterviewsMeetingsPanel.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import RubricModal from '../components/ui/RubricModal.jsx';
 import StatusBanner from '../components/ui/StatusBanner.jsx';
+import CreateEventModal from '../components/events/CreateEventModal.jsx';
 import { formatTime, getEventStatusClass } from '../utils/ui.js';
 
 export default function CoordinatorView({ currentUser }) {
@@ -31,8 +33,25 @@ export default function CoordinatorView({ currentUser }) {
   const [activeAppForInterview, setActiveAppForInterview] = useState(null);
   const [interviewForm, setInterviewForm] = useState({ scheduled_at: '', duration_minutes: 15, location_or_link: 'Block 32 Cabin 4' });
   const [showEvalModal, setShowEvalModal] = useState(false);
+  const [showCreateEventModal, setShowCreateEventModal] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
   const [verifyTargetAsgId, setVerifyTargetAsgId] = useState(null);
   const [verifyHours, setVerifyHours] = useState('5.0');
+
+  const [qrTokenInput, setQrTokenInput] = useState('');
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [roleForm, setRoleForm] = useState({ title: '', description: '', capacity: 5, priority: 'MEDIUM' });
+  const [shiftTargetRoleId, setShiftTargetRoleId] = useState(null);
+  const [shiftForm, setShiftForm] = useState({ title: '', reporting_location: 'Main Auditorium Foyer', start_time: '', end_time: '', capacity: 5, min_capacity: 1 });
+
+  const [announcements, setAnnouncements] = useState([]);
+  const [announcementForm, setAnnouncementForm] = useState({ title: '', message: '', audience: 'EVENT_PARTICIPANTS' });
+  const [clubMembers, setClubMembers] = useState([]);
+  const [memberForm, setMemberForm] = useState({ full_name: '', email: '', reg_no: '', member_role: 'Coordinator' });
+  const [budgets, setBudgets] = useState([]);
+  const [budgetForm, setBudgetForm] = useState({ title: '', category: 'LOGISTICS', amount: '', resources: '', justification: '' });
+  const [supportRequests, setSupportRequests] = useState([]);
+  const [replyDrafts, setReplyDrafts] = useState({});
 
   useEffect(() => {
     api.getEvents()
@@ -76,6 +95,18 @@ export default function CoordinatorView({ currentUser }) {
       } else if (activeTab === 'ai') {
         const riskRes = await api.getRiskAnalysis(eventId);
         if (riskRes.success) setAiRisk(riskRes.data);
+      } else if (activeTab === 'club') {
+        const deptId = selectedEvent?.department_id || currentUser?.department_id || 'dept-scse';
+        const [annRes, memRes, bdgRes, supRes] = await Promise.all([
+          api.getAnnouncements(eventId),
+          api.getClubMembers(deptId),
+          api.getBudgets(),
+          api.getSupportRequests()
+        ]);
+        if (annRes.success) setAnnouncements(annRes.data);
+        if (memRes.success) setClubMembers(memRes.data);
+        if (bdgRes.success) setBudgets(bdgRes.data);
+        if (supRes.success) setSupportRequests(supRes.data);
       }
     } catch (err) {
       setFeedback({ type: 'error', message: `Failed to load event details: ${err.message}` });
@@ -188,44 +219,133 @@ export default function CoordinatorView({ currentUser }) {
     }
   };
 
+  const handleDeleteSelectedEvent = async () => {
+    if (!selectedEventId) return;
+    if (!window.confirm(`Delete event "${selectedEvent?.title}" and all its roles, shifts, and applications?`)) return;
+    try {
+      await api.deleteEvent(selectedEventId);
+      const remaining = events.filter(e => e.id !== selectedEventId);
+      setEvents(remaining);
+      setSelectedEventId(remaining[0]?.id || '');
+      if (remaining.length === 0) setSelectedEvent(null);
+      setFeedback({ type: 'info', message: `Deleted event "${selectedEvent?.title}".` });
+    } catch (err) {
+      setFeedback({ type: 'error', message: `Delete failed: ${err.message}` });
+    }
+  };
+
+  const handleQrTokenCheckIn = async (e) => {
+    e.preventDefault();
+    if (!qrTokenInput.trim()) return;
+    try {
+      const res = await api.qrCheckIn({ qr_token: qrTokenInput.trim(), event_id: selectedEventId });
+      if (res.success) {
+        setFeedback({ type: 'success', message: `QR Check-In confirmed for ${res.data.volunteer_name} (${res.data.reg_no || 'Verified'}).` });
+        setQrTokenInput('');
+        await refreshLiveRoster();
+      }
+    } catch (err) {
+      setFeedback({ type: 'error', message: `QR Check-In failed: ${err.message}` });
+    }
+  };
+
+  const handleAdjustRoleCapacity = async (role, delta) => {
+    const nextCap = Math.max(1, (role.capacity || 1) + delta);
+    try {
+      await api.updateRole(role.id, { capacity: nextCap });
+      await loadEventDetails(selectedEventId, true);
+    } catch (err) {
+      setFeedback({ type: 'error', message: `Failed to update role capacity: ${err.message}` });
+    }
+  };
+
+  const handleAdjustShiftCapacity = async (shift, delta) => {
+    const nextCap = Math.max(1, (shift.capacity || 1) + delta);
+    try {
+      await api.updateShift(shift.id, { capacity: nextCap });
+      await loadEventDetails(selectedEventId, true);
+    } catch (err) {
+      setFeedback({ type: 'error', message: `Failed to update shift capacity: ${err.message}` });
+    }
+  };
+
   return (
     <div className="space-y-8 animate-fade-up">
       <StatusBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       <div className="card-camp border border-camp-linen space-y-5">
         <div className="flex flex-col gap-5">
-          <div className="min-w-0">
-            <span className="pill-camp bg-camp-orange text-white mb-2">
-              <Calendar className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-              Event Operations Console
-            </span>
-            <div className="flex flex-wrap items-center gap-3">
-              <label htmlFor="coordinator-event-select" className="sr-only">Select active event</label>
-              <select
-                id="coordinator-event-select"
-                value={selectedEventId}
-                onChange={(e) => setSelectedEventId(e.target.value)}
-                className="font-semibold text-2xl sm:text-[29px] tracking-[-0.52px] text-camp-ink bg-transparent focus:outline-none cursor-pointer pr-6 hover:text-camp-orange transition max-w-full"
-              >
-                {events.map(e => (
-                  <option key={e.id} value={e.id}>{e.title}</option>
-                ))}
-              </select>
-              <span className={`pill-camp ${getEventStatusClass(selectedEvent?.status)}`}>
-                {selectedEvent?.status?.replace('_', ' ')}
+          <div className="min-w-0 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div className="min-w-0">
+              <span className="pill-camp bg-camp-orange text-white mb-2">
+                <Calendar className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                Event Operations Console
               </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <label htmlFor="coordinator-event-select" className="sr-only">Select active event</label>
+                <select
+                  id="coordinator-event-select"
+                  value={selectedEventId}
+                  onChange={(e) => setSelectedEventId(e.target.value)}
+                  className="font-semibold text-2xl sm:text-[29px] tracking-[-0.52px] text-camp-ink bg-transparent focus:outline-none cursor-pointer pr-6 hover:text-camp-orange transition max-w-full"
+                >
+                  {events.map(e => (
+                    <option key={e.id} value={e.id}>{e.title}</option>
+                  ))}
+                </select>
+                <span className={`pill-camp ${getEventStatusClass(selectedEvent?.status)}`}>
+                  {selectedEvent?.status?.replace('_', ' ')}
+                </span>
+              </div>
+              <p className="text-sm text-camp-slate mt-2 flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4" aria-hidden="true" />
+                  {selectedEvent?.venue_name}
+                </span>
+                <span aria-hidden="true">•</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4" aria-hidden="true" />
+                  {selectedEvent?.start_date && new Date(selectedEvent.start_date).toLocaleDateString()}
+                </span>
+              </p>
             </div>
-            <p className="text-sm text-camp-slate mt-2 flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-4 h-4" aria-hidden="true" />
-                {selectedEvent?.venue_name}
-              </span>
-              <span aria-hidden="true">•</span>
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="w-4 h-4" aria-hidden="true" />
-                {selectedEvent?.start_date && new Date(selectedEvent.start_date).toLocaleDateString()}
-              </span>
-            </p>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0 self-start">
+              {selectedEvent && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingEvent(selectedEvent);
+                      setShowCreateEventModal(true);
+                    }}
+                    className="btn-secondary !px-3.5 !py-2 !text-xs"
+                  >
+                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Edit Event</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDeleteSelectedEvent}
+                    className="px-3.5 py-2 rounded-full bg-camp-alert/10 text-camp-alert hover:bg-camp-alert/20 font-medium text-xs inline-flex items-center gap-1.5 transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Delete</span>
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingEvent(null);
+                  setShowCreateEventModal(true);
+                }}
+                className="btn-primary !px-4 !py-2 !text-xs"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Create Event</span>
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-2 p-2 bg-camp-fog rounded-xl" role="tablist" aria-label="Coordinator tools">
@@ -235,7 +355,8 @@ export default function CoordinatorView({ currentUser }) {
               { id: 'recruitment', label: '3. Applicant Screening', icon: Users },
               { id: 'structure', label: '4. Roles & Shifts', icon: Calendar },
               { id: 'ai', label: '5. Workforce Planner & Risk', icon: Sparkles },
-              { id: 'meetings', label: '6. Interviews & Meetings', icon: Video }
+              { id: 'meetings', label: '6. Interviews & Meetings', icon: Video },
+              { id: 'club', label: '7. Club, Announcements & Budgets', icon: Megaphone }
             ].map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -443,18 +564,35 @@ export default function CoordinatorView({ currentUser }) {
           )}
 
           <div className="space-y-4">
-            <div className="flex flex-wrap justify-between items-center gap-2">
-              <h3 className="text-[20px] font-semibold text-camp-ink">Live Shift Rosters & Attendance</h3>
-              <a
-                href={`/api/v1/duty/events/${selectedEventId}/duty-leave/csv`}
-                target="_blank"
-                rel="noopener noreferrer"
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              <h3 className="text-[20px] font-semibold text-camp-ink">Live Shift Rosters & QR Attendance</h3>
+              <button
+                type="button"
+                onClick={() => api.downloadDutyLeaveCsv(selectedEventId).catch(err => setFeedback({ type: 'error', message: err.message }))}
                 className="btn-secondary !px-4 !py-1.5 !text-xs"
               >
                 <Download className="w-3.5 h-3.5 text-camp-orange" aria-hidden="true" />
                 <span>Export LPU DL Manifest (CSV)</span>
-              </a>
+              </button>
             </div>
+
+            <form onSubmit={handleQrTokenCheckIn} className="card-camp border border-camp-linen flex flex-col sm:flex-row items-stretch sm:items-center gap-3 !py-3.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-camp-ink shrink-0">
+                <QrCode className="w-4 h-4 text-camp-orange" aria-hidden="true" />
+                <span>QR / Pass Check-In:</span>
+              </div>
+              <input
+                type="text"
+                aria-label="Scan or enter volunteer QR token"
+                placeholder="Scan or enter token (e.g., EVS|asg-1|12109845 or LPU-12109845)"
+                value={qrTokenInput}
+                onChange={e => setQrTokenInput(e.target.value)}
+                className="input-camp flex-1"
+              />
+              <button type="submit" className="btn-primary !px-4 !py-2 !text-xs shrink-0">
+                Verify & Check In
+              </button>
+            </form>
 
             <div className="space-y-4">
               {liveRoster?.shifts?.map(shift => (
@@ -546,10 +684,15 @@ export default function CoordinatorView({ currentUser }) {
         <div className="space-y-5">
           <div className="flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h3 className="text-[20px] font-semibold text-camp-ink">Volunteer Recruitment Pipeline</h3>
-              <p className="text-sm text-camp-slate">Screen applications, schedule interviews, and record rubric evaluations</p>
+              <h3 className="text-[20px] font-semibold text-camp-ink">Volunteer Recruitment & Waitlist Pipeline</h3>
+              <p className="text-sm text-camp-slate">Approve, waitlist, reject, schedule interviews, and record rubric evaluations</p>
             </div>
-            <span className="pill-camp bg-camp-cream text-camp-ember font-semibold">{applications.length} Candidates Applied</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="pill-camp bg-camp-fog text-camp-slate font-semibold">
+                {applications.filter(a => a.status === 'WAITLISTED').length} Waitlisted
+              </span>
+              <span className="pill-camp bg-camp-cream text-camp-ember font-semibold">{applications.length} Candidates Applied</span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -562,6 +705,8 @@ export default function CoordinatorView({ currentUser }) {
                   </div>
                   <span className={`pill-camp ${
                     app.status === 'CONFIRMED' || app.status === 'OFFERED' ? 'bg-camp-pulse text-white' :
+                    app.status === 'REJECTED' || app.status === 'CANCELLED' ? 'bg-camp-alert/15 text-camp-alert' :
+                    app.status === 'WAITLISTED' ? 'bg-camp-fog text-camp-ink' :
                     app.status === 'INTERVIEW_SCHEDULED' ? 'bg-camp-orange text-white' : 'bg-camp-cream text-camp-ember'
                   }`}>
                     {app.status}
@@ -614,11 +759,36 @@ export default function CoordinatorView({ currentUser }) {
                     type="button"
                     onClick={async () => {
                       await api.updateApplicationStatus(app.id, 'CONFIRMED');
+                      setFeedback({ type: 'success', message: `Approved ${app.volunteer?.name}.` });
                       loadEventDetails(selectedEventId);
                     }}
                     className="btn-primary !px-3.5 !py-1.5 !text-xs"
                   >
-                    Select
+                    Approve
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.updateApplicationStatus(app.id, 'WAITLISTED');
+                      setFeedback({ type: 'info', message: `Moved ${app.volunteer?.name} to waitlist.` });
+                      loadEventDetails(selectedEventId);
+                    }}
+                    className="btn-secondary !px-3.5 !py-1.5 !text-xs"
+                  >
+                    Waitlist
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.updateApplicationStatus(app.id, 'REJECTED');
+                      setFeedback({ type: 'info', message: `Rejected ${app.volunteer?.name}.` });
+                      loadEventDetails(selectedEventId);
+                    }}
+                    className="px-3.5 py-1.5 rounded-full bg-camp-alert/10 text-camp-alert hover:bg-camp-alert/20 font-medium text-xs transition"
+                  >
+                    Reject
                   </button>
                 </div>
               </div>
@@ -630,15 +800,21 @@ export default function CoordinatorView({ currentUser }) {
       {/* TAB 4: ROLES & SHIFTS */}
       {activeTab === 'structure' && (
         <div className="space-y-5">
-          <div>
-            <h3 className="text-[20px] font-semibold text-camp-ink">Event Roles & Shift Architectures</h3>
-            <p className="text-sm text-camp-slate">Configure staffing capacities, mandatory skill thresholds and priorities</p>
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h3 className="text-[20px] font-semibold text-camp-ink">Event Roles, Shift Architectures & Capacity</h3>
+              <p className="text-sm text-camp-slate">Add roles, create shifts, and adjust staffing capacity quotas</p>
+            </div>
+            <button type="button" onClick={() => setShowRoleModal(true)} className="btn-primary !px-4 !py-2 !text-xs">
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Add Role</span>
+            </button>
           </div>
 
           <div className="space-y-4">
             {selectedEvent?.roles?.map(role => (
               <div key={role.id} className="card-camp border border-camp-linen space-y-3.5">
-                <div className="flex justify-between items-start gap-2">
+                <div className="flex flex-wrap justify-between items-start gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-semibold text-camp-ink text-[18px]">{role.title}</h4>
@@ -651,8 +827,33 @@ export default function CoordinatorView({ currentUser }) {
                     </div>
                     <p className="text-sm text-camp-slate mt-1">{role.description}</p>
                   </div>
-                  <div className="text-sm font-semibold text-camp-slate shrink-0">
-                    Capacity: <span className="text-camp-orange">{role.capacity} Volunteers</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs font-semibold text-camp-slate">Capacity:</span>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustRoleCapacity(role, -1)}
+                      className="btn-secondary !px-2.5 !py-1 !text-xs"
+                      aria-label={`Decrease capacity for ${role.title}`}
+                    >
+                      −
+                    </button>
+                    <span className="text-sm font-semibold text-camp-orange min-w-[3.5rem] text-center">{role.capacity} Slots</span>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustRoleCapacity(role, 1)}
+                      className="btn-secondary !px-2.5 !py-1 !text-xs"
+                      aria-label={`Increase capacity for ${role.title}`}
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShiftTargetRoleId(role.id)}
+                      className="btn-secondary !px-3 !py-1 !text-xs ml-2"
+                    >
+                      <Plus className="w-3 h-3" aria-hidden="true" />
+                      <span>Add Shift</span>
+                    </button>
                   </div>
                 </div>
 
@@ -671,10 +872,17 @@ export default function CoordinatorView({ currentUser }) {
                   <div className="text-[11px] font-medium text-camp-slate uppercase mb-2">Rostered Shifts</div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {role.shifts?.map(s => (
-                      <div key={s.id} className="p-3.5 rounded-lg bg-camp-fog text-sm">
-                        <div className="font-semibold text-camp-ink">{s.title}</div>
-                        <div className="text-camp-slate text-xs mt-0.5">
-                          {formatTime(s.start_time)} - {formatTime(s.end_time)}
+                      <div key={s.id} className="p-3.5 rounded-lg bg-camp-fog text-sm flex items-center justify-between gap-2">
+                        <div>
+                          <div className="font-semibold text-camp-ink">{s.title}</div>
+                          <div className="text-camp-slate text-xs mt-0.5">
+                            {formatTime(s.start_time)} - {formatTime(s.end_time)}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button type="button" onClick={() => handleAdjustShiftCapacity(s, -1)} className="btn-secondary !px-2 !py-0.5 !text-xs">−</button>
+                          <span className="text-xs font-semibold text-camp-ink min-w-[2.5rem] text-center">{s.capacity} cap</span>
+                          <button type="button" onClick={() => handleAdjustShiftCapacity(s, 1)} className="btn-secondary !px-2 !py-0.5 !text-xs">+</button>
                         </div>
                       </div>
                     ))}
@@ -682,6 +890,12 @@ export default function CoordinatorView({ currentUser }) {
                 </div>
               </div>
             ))}
+
+            {(!selectedEvent?.roles || selectedEvent.roles.length === 0) && (
+              <div className="card-camp border border-camp-linen text-center py-10 space-y-2">
+                <p className="text-sm text-camp-slate">No roles configured for this event yet. Click "Add Role" to define staffing needs.</p>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -772,6 +986,302 @@ export default function CoordinatorView({ currentUser }) {
         <InterviewsMeetingsPanel currentUser={currentUser} eventId={selectedEventId} />
       )}
 
+      {/* TAB 7: CLUB MEMBERS, ANNOUNCEMENTS, BUDGETS & STUDENT SUPPORT */}
+      {activeTab === 'club' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Event Announcements */}
+          <div className="card-camp border border-camp-linen space-y-4">
+            <h3 className="text-[18px] font-semibold text-camp-ink flex items-center gap-2">
+              <Megaphone className="w-4 h-4 text-camp-orange" aria-hidden="true" />
+              <span>Send Participant Announcement</span>
+            </h3>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  const res = await api.sendAnnouncement(selectedEventId, announcementForm);
+                  if (res.success) {
+                    setFeedback({ type: 'success', message: `Announcement sent to ${res.data.recipients_count} participant(s).` });
+                    setAnnouncementForm({ title: '', message: '', audience: 'EVENT_PARTICIPANTS' });
+                    loadEventDetails(selectedEventId);
+                  }
+                } catch (err) {
+                  setFeedback({ type: 'error', message: err.message });
+                }
+              }}
+              className="space-y-3 text-sm"
+            >
+              <div>
+                <label htmlFor="ann-audience" className="font-medium text-camp-ink block mb-1">Target Audience</label>
+                <select
+                  id="ann-audience"
+                  value={announcementForm.audience}
+                  onChange={e => setAnnouncementForm({ ...announcementForm, audience: e.target.value })}
+                  className="input-camp"
+                >
+                  <option value="EVENT_PARTICIPANTS">Event Applicants & Assigned Volunteers</option>
+                  <option value="ALL_VOLUNTEERS">All Active Campus Volunteers</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="ann-title" className="font-medium text-camp-ink block mb-1">Announcement Title *</label>
+                <input
+                  id="ann-title"
+                  type="text"
+                  required
+                  placeholder="e.g., Gate 2 Reporting Time Update"
+                  value={announcementForm.title}
+                  onChange={e => setAnnouncementForm({ ...announcementForm, title: e.target.value })}
+                  className="input-camp"
+                />
+              </div>
+              <div>
+                <label htmlFor="ann-msg" className="font-medium text-camp-ink block mb-1">Message *</label>
+                <textarea
+                  id="ann-msg"
+                  rows={3}
+                  required
+                  placeholder="Share updates, dress code, or briefing instructions..."
+                  value={announcementForm.message}
+                  onChange={e => setAnnouncementForm({ ...announcementForm, message: e.target.value })}
+                  className="input-camp"
+                />
+              </div>
+              <button type="submit" className="btn-primary !px-4 !py-2 !text-xs">Broadcast Announcement</button>
+            </form>
+
+            {announcements.length > 0 && (
+              <div className="pt-3 border-t border-camp-linen space-y-2 max-h-48 overflow-y-auto">
+                <div className="text-xs font-semibold text-camp-slate uppercase">Sent Announcements</div>
+                {announcements.map(a => (
+                  <div key={a.id} className="p-3 rounded-lg bg-camp-fog text-xs space-y-1">
+                    <div className="flex justify-between font-semibold text-camp-ink">
+                      <span>{a.title}</span>
+                      <span className="text-camp-ember">{a.recipients_count} sent</span>
+                    </div>
+                    <p className="text-camp-slate">{a.message}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Manage Club Members */}
+          <div className="card-camp border border-camp-linen space-y-4">
+            <h3 className="text-[18px] font-semibold text-camp-ink flex items-center gap-2">
+              <UserPlus className="w-4 h-4 text-camp-orange" aria-hidden="true" />
+              <span>Manage Club / Organizing Members</span>
+            </h3>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const deptId = selectedEvent?.department_id || currentUser?.department_id || 'dept-scse';
+                try {
+                  const res = await api.addClubMember(deptId, memberForm);
+                  if (res.success) {
+                    setFeedback({ type: 'success', message: `Added ${memberForm.full_name} to club roster.` });
+                    setMemberForm({ full_name: '', email: '', reg_no: '', member_role: 'Coordinator' });
+                    loadEventDetails(selectedEventId);
+                  }
+                } catch (err) {
+                  setFeedback({ type: 'error', message: err.message });
+                }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"
+            >
+              <input
+                type="text"
+                required
+                aria-label="Member full name"
+                placeholder="Full Name *"
+                value={memberForm.full_name}
+                onChange={e => setMemberForm({ ...memberForm, full_name: e.target.value })}
+                className="input-camp"
+              />
+              <input
+                type="email"
+                required
+                aria-label="Member email"
+                placeholder="LPU Email *"
+                value={memberForm.email}
+                onChange={e => setMemberForm({ ...memberForm, email: e.target.value })}
+                className="input-camp"
+              />
+              <input
+                type="text"
+                aria-label="Member registration number"
+                placeholder="Reg No (optional)"
+                value={memberForm.reg_no}
+                onChange={e => setMemberForm({ ...memberForm, reg_no: e.target.value })}
+                className="input-camp"
+              />
+              <input
+                type="text"
+                aria-label="Member role"
+                placeholder="Role (e.g., Core Lead)"
+                value={memberForm.member_role}
+                onChange={e => setMemberForm({ ...memberForm, member_role: e.target.value })}
+                className="input-camp"
+              />
+              <div className="sm:col-span-2">
+                <button type="submit" className="btn-primary !px-4 !py-2 !text-xs">Add Club Member</button>
+              </div>
+            </form>
+
+            <div className="divide-y divide-camp-linen max-h-56 overflow-y-auto">
+              {clubMembers.map(m => (
+                <div key={m.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div className="font-semibold text-camp-ink">{m.full_name}</div>
+                    <div className="text-camp-slate">{m.email} • {m.member_role}</div>
+                  </div>
+                  {!m.is_profile_linked && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const deptId = selectedEvent?.department_id || currentUser?.department_id || 'dept-scse';
+                        await api.removeClubMember(deptId, m.id);
+                        loadEventDetails(selectedEventId);
+                      }}
+                      className="text-camp-alert font-medium hover:underline"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Budget & Resource Request */}
+          <div className="card-camp border border-camp-linen space-y-4">
+            <h3 className="text-[18px] font-semibold text-camp-ink flex items-center gap-2">
+              <Wallet className="w-4 h-4 text-camp-orange" aria-hidden="true" />
+              <span>Request Event Budget & Resources</span>
+            </h3>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  const res = await api.createBudgetRequest({ ...budgetForm, event_id: selectedEventId });
+                  if (res.success) {
+                    setFeedback({ type: 'success', message: 'Budget request submitted to Dean for approval.' });
+                    setBudgetForm({ title: '', category: 'LOGISTICS', amount: '', resources: '', justification: '' });
+                    loadEventDetails(selectedEventId);
+                  }
+                } catch (err) {
+                  setFeedback({ type: 'error', message: err.message });
+                }
+              }}
+              className="space-y-3 text-sm"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  required
+                  aria-label="Budget request title"
+                  placeholder="Request Title (e.g., Stage Audio)"
+                  value={budgetForm.title}
+                  onChange={e => setBudgetForm({ ...budgetForm, title: e.target.value })}
+                  className="input-camp"
+                />
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  aria-label="Estimated amount in INR"
+                  placeholder="Amount (INR) *"
+                  value={budgetForm.amount}
+                  onChange={e => setBudgetForm({ ...budgetForm, amount: e.target.value })}
+                  className="input-camp"
+                />
+              </div>
+              <input
+                type="text"
+                aria-label="Required equipment or resources"
+                placeholder="Resources needed (e.g., 4 wireless mics, 50 volunteer ID lanyards)"
+                value={budgetForm.resources}
+                onChange={e => setBudgetForm({ ...budgetForm, resources: e.target.value })}
+                className="input-camp"
+              />
+              <textarea
+                rows={2}
+                aria-label="Justification"
+                placeholder="Justification for Dean approval..."
+                value={budgetForm.justification}
+                onChange={e => setBudgetForm({ ...budgetForm, justification: e.target.value })}
+                className="input-camp"
+              />
+              <button type="submit" className="btn-primary !px-4 !py-2 !text-xs">Submit Budget Request</button>
+            </form>
+
+            {budgets.length > 0 && (
+              <div className="pt-3 border-t border-camp-linen space-y-2 max-h-48 overflow-y-auto">
+                {budgets.map(b => (
+                  <div key={b.id} className="p-3 rounded-lg bg-camp-fog text-xs flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-camp-ink">{b.title} — ₹{b.amount}</div>
+                      <div className="text-camp-slate">{b.event_title}</div>
+                    </div>
+                    <span className={`pill-camp ${
+                      b.status === 'APPROVED' ? 'bg-camp-pulse text-white' :
+                      b.status === 'REJECTED' ? 'bg-camp-alert text-white' : 'bg-camp-cream text-camp-ember'
+                    }`}>{b.status}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Student Feedback & Assistance Queue */}
+          <div className="card-camp border border-camp-linen space-y-4">
+            <h3 className="text-[18px] font-semibold text-camp-ink flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-camp-orange" aria-hidden="true" />
+              <span>Student Feedback & Assistance Queue</span>
+            </h3>
+            <div className="space-y-3 max-h-80 overflow-y-auto">
+              {supportRequests.length === 0 ? (
+                <p className="text-sm text-camp-ash py-8 text-center">No student feedback or assistance requests.</p>
+              ) : (
+                supportRequests.map(req => (
+                  <div key={req.id} className="p-3.5 rounded-xl bg-camp-fog/75 border border-camp-linen space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-camp-ink">{req.subject} ({req.user_name})</span>
+                      <span className={`pill-camp ${req.status === 'RESOLVED' ? 'bg-camp-pulse text-white' : 'bg-camp-cream text-camp-ember'}`}>
+                        {req.status}
+                      </span>
+                    </div>
+                    <p className="text-camp-slate">{req.message}</p>
+                    {req.status !== 'RESOLVED' && (
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Write response to student..."
+                          value={replyDrafts[req.id] || ''}
+                          onChange={e => setReplyDrafts({ ...replyDrafts, [req.id]: e.target.value })}
+                          className="input-camp flex-1 !py-1.5 !text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.resolveSupportRequest(req.id, { status: 'RESOLVED', admin_response: replyDrafts[req.id] || 'Resolved by Coordinator.' });
+                            setFeedback({ type: 'success', message: 'Support request resolved.' });
+                            loadEventDetails(selectedEventId);
+                          }}
+                          className="btn-primary !px-3 !py-1.5 !text-xs shrink-0"
+                        >
+                          Resolve
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {showInterviewModal && (
         <Modal onClose={() => setShowInterviewModal(false)} titleId="coord-intv-title">
           <h3 id="coord-intv-title" className="text-xl font-semibold text-camp-ink">Schedule Candidate Interview</h3>
@@ -857,6 +1367,134 @@ export default function CoordinatorView({ currentUser }) {
                 Cancel
               </button>
               <button type="submit" className="btn-primary">Confirm & Seal</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {showCreateEventModal && (
+        <CreateEventModal
+          currentUser={currentUser}
+          initialEvent={editingEvent}
+          onClose={() => {
+            setShowCreateEventModal(false);
+            setEditingEvent(null);
+          }}
+          onCreated={(savedEvent) => {
+            if (editingEvent) {
+              setEvents(prev => prev.map(e => (e.id === savedEvent.id ? savedEvent : e)));
+              setSelectedEvent(prev => (prev ? { ...prev, ...savedEvent } : savedEvent));
+              setFeedback({ type: 'success', message: `Updated event "${savedEvent.title}".` });
+            } else {
+              setEvents(prev => [savedEvent, ...prev]);
+              setSelectedEventId(savedEvent.id);
+              setActiveTab('structure');
+              setFeedback({ type: 'success', message: `Created event "${savedEvent.title}". You can now configure roles & shifts.` });
+            }
+            setShowCreateEventModal(false);
+            setEditingEvent(null);
+          }}
+        />
+      )}
+
+      {showRoleModal && (
+        <Modal onClose={() => setShowRoleModal(false)} titleId="add-role-title">
+          <h3 id="add-role-title" className="text-xl font-semibold text-camp-ink">Add Event Role</h3>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                await api.addRole(selectedEventId, roleForm);
+                setShowRoleModal(false);
+                setRoleForm({ title: '', description: '', capacity: 5, priority: 'MEDIUM' });
+                setFeedback({ type: 'success', message: 'Role added to event.' });
+                loadEventDetails(selectedEventId, true);
+              } catch (err) {
+                setFeedback({ type: 'error', message: err.message });
+              }
+            }}
+            className="space-y-3.5 text-sm"
+          >
+            <div>
+              <label htmlFor="new-role-title" className="font-medium text-camp-ink block mb-1">Role Title *</label>
+              <input id="new-role-title" type="text" required value={roleForm.title} onChange={e => setRoleForm({ ...roleForm, title: e.target.value })} className="input-camp" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="new-role-cap" className="font-medium text-camp-ink block mb-1">Capacity *</label>
+                <input id="new-role-cap" type="number" min="1" required value={roleForm.capacity} onChange={e => setRoleForm({ ...roleForm, capacity: Number(e.target.value) })} className="input-camp" />
+              </div>
+              <div>
+                <label htmlFor="new-role-pri" className="font-medium text-camp-ink block mb-1">Priority</label>
+                <select id="new-role-pri" value={roleForm.priority} onChange={e => setRoleForm({ ...roleForm, priority: e.target.value })} className="input-camp">
+                  <option value="LOW">LOW</option>
+                  <option value="MEDIUM">MEDIUM</option>
+                  <option value="HIGH">HIGH</option>
+                  <option value="CRITICAL">CRITICAL</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="new-role-desc" className="font-medium text-camp-ink block mb-1">Description</label>
+              <textarea id="new-role-desc" rows={2} value={roleForm.description} onChange={e => setRoleForm({ ...roleForm, description: e.target.value })} className="input-camp" />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowRoleModal(false)} className="btn-secondary">Cancel</button>
+              <button type="submit" className="btn-primary">Save Role</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {shiftTargetRoleId && (
+        <Modal onClose={() => setShiftTargetRoleId(null)} titleId="add-shift-title">
+          <h3 id="add-shift-title" className="text-xl font-semibold text-camp-ink">Add Shift</h3>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                await api.addShift(shiftTargetRoleId, {
+                  ...shiftForm,
+                  start_time: new Date(shiftForm.start_time).toISOString(),
+                  end_time: new Date(shiftForm.end_time).toISOString()
+                });
+                setShiftTargetRoleId(null);
+                setShiftForm({ title: '', reporting_location: 'Main Auditorium Foyer', start_time: '', end_time: '', capacity: 5, min_capacity: 1 });
+                setFeedback({ type: 'success', message: 'Shift added.' });
+                loadEventDetails(selectedEventId, true);
+              } catch (err) {
+                setFeedback({ type: 'error', message: err.message });
+              }
+            }}
+            className="space-y-3.5 text-sm"
+          >
+            <div>
+              <label htmlFor="new-shift-title" className="font-medium text-camp-ink block mb-1">Shift Title *</label>
+              <input id="new-shift-title" type="text" required value={shiftForm.title} onChange={e => setShiftForm({ ...shiftForm, title: e.target.value })} className="input-camp" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="new-shift-start" className="font-medium text-camp-ink block mb-1">Start *</label>
+                <input id="new-shift-start" type="datetime-local" required value={shiftForm.start_time} onChange={e => setShiftForm({ ...shiftForm, start_time: e.target.value })} className="input-camp" />
+              </div>
+              <div>
+                <label htmlFor="new-shift-end" className="font-medium text-camp-ink block mb-1">End *</label>
+                <input id="new-shift-end" type="datetime-local" required value={shiftForm.end_time} onChange={e => setShiftForm({ ...shiftForm, end_time: e.target.value })} className="input-camp" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="new-shift-loc" className="font-medium text-camp-ink block mb-1">Reporting Location</label>
+                <input id="new-shift-loc" type="text" value={shiftForm.reporting_location} onChange={e => setShiftForm({ ...shiftForm, reporting_location: e.target.value })} className="input-camp" />
+              </div>
+              <div>
+                <label htmlFor="new-shift-cap" className="font-medium text-camp-ink block mb-1">Capacity</label>
+                <input id="new-shift-cap" type="number" min="1" value={shiftForm.capacity} onChange={e => setShiftForm({ ...shiftForm, capacity: Number(e.target.value) })} className="input-camp" />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShiftTargetRoleId(null)} className="btn-secondary">Cancel</button>
+              <button type="submit" className="btn-primary">Save Shift</button>
             </div>
           </form>
         </Modal>

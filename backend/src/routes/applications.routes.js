@@ -16,7 +16,7 @@ router.post('/events/:eventId/apply', verifyToken, requireRole('VOLUNTEER'), asy
   const profile = db.findOne('volunteer_profiles', vp => vp.user_id === req.user.id);
   if (!profile) return sendError(res, 400, 'Volunteer profile not found');
 
-  const existing = db.findOne('applications', a => a.event_id === eventId && a.volunteer_profile_id === profile.id);
+  const existing = db.findOne('applications', a => a.event_id === eventId && a.volunteer_profile_id === profile.id && a.status !== 'CANCELLED');
   if (existing) return sendError(res, 409, 'Already applied to this event');
 
   let aiSkills = [];

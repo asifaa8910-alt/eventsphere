@@ -14,6 +14,8 @@ import analyticsRoutes from './routes/analytics.routes.js';
 import volunteerRoutes from './routes/volunteer.routes.js';
 import departmentRoutes from './routes/departments.routes.js';
 import meetingsRoutes from './routes/meetings.routes.js';
+import governanceRoutes from './routes/governance.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,6 +59,8 @@ app.use('/api/v1/analytics', analyticsRoutes);
 app.use('/api/v1/volunteer', volunteerRoutes);
 app.use('/api/v1/departments', departmentRoutes);
 app.use('/api/v1/meetings', meetingsRoutes);
+app.use('/api/v1/governance', governanceRoutes);
+app.use('/api/v1/admin', adminRoutes);
 
 // Catch-all route to serve SPA frontend for client-side routing
 app.get('*', (req, res, next) => {
